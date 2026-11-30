@@ -59,9 +59,21 @@ namespace ToolAdb.Features.Picsart
             AddAction("BF 50% 120 TRY", PicsartAction.ProBf2026Yearly, Fuchsia, picsartIcon,
                 "Pro Năm BF 50% (120 TRY)",
                 "Thao tác sẽ xóa token thuê bao cũ, ép gói BF2026 (sub_pro_yearly_250_winback_bf2026) và ghim offer discount-50 (TRY 120.00/năm nếu acc đủ điều kiện, gốc 239.99).");
-            AddPresetButton("Gold 24.99 TRY/T", "tr_gold_p8", Emerald, picsartIcon,
-                "Test Thổ (TRY): Mở thẳng subscription_picsart_monthly_p8 (TRY 24.99/tháng)",
-                "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet Gold 24.99 TRY/tháng (subscription_picsart_monthly_p8).");
+            AddPresetButton("Gold 59.99 (500Cr)", "tr_gold_59_wb", Emerald, picsartIcon,
+                "Gold Năm 59.99 TRY/năm (subscription_picsart_yearly_winback_75discount - đã xác nhận đủ 500Cr)",
+                "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet Gold Năm 59.99 TRY (subscription_picsart_yearly_winback_75discount - đủ 500Cr).");
+            AddPresetButton("Gold 30/119 (p16)", "tr_gold_30_p16", Violet, picsartIcon,
+                "Test Thổ (TRY): Mở thẳng subscription_picsart_yearly_p16 [intro-price] (TRY 30.00 năm đầu -> 119.99/năm)",
+                "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet Gold 30.00 -> 119.99 TRY/năm (subscription_picsart_yearly_p16).");
+            AddPresetButton("Monthly 12.5/24.99", "tr_gold_m24_wb50", Teal, picsartIcon,
+                "Test Thổ (TRY): Mở thẳng subscription_picsart_monthly_winback_dis [50-percent-discount] (TRY 12.50 T1 -> 24.99/tháng)",
+                "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet TRY 12.50 T1 -> 24.99/tháng (subscription_picsart_monthly_winback_dis).");
+            AddPresetButton("Monthly 24.99 (Base)", "tr_gold_m24_wb", Emerald, picsartIcon,
+                "Test Thổ (TRY): Mở thẳng subscription_picsart_monthly_winback_dis Base (TRY 24.99/tháng)",
+                "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet TRY 24.99/tháng (subscription_picsart_monthly_winback_dis).");
+            AddPresetButton("Plus 24.99 (p3)", "tr_plus_m24_p3", Blue, picsartIcon,
+                "Test Thổ (TRY): Mở thẳng subscription_plus_monthly_p3 (TRY 24.99/tháng)",
+                "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet Plus TRY 24.99/tháng (subscription_plus_monthly_p3).");
             AddAction("🔄 Reset giữ login", PicsartAction.ResetKeepLogin, Amber, null, "Reset giữ đăng nhập",
                 "Thao tác sẽ đổi ID ứng dụng và sửa hoặc xóa cache thuê bao cục bộ.");
             AddAction("🧹 Xóa dữ liệu", PicsartAction.Reset, Red, null, "Xóa dữ liệu Picsart",
