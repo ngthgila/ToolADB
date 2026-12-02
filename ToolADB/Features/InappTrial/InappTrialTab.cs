@@ -56,8 +56,8 @@ namespace ToolAdb.Features.InappTrial
                 "Crunchyroll: Bỏ trial",
                 "Thao tác sẽ sửa cache Google Play Billing (có sao lưu) để bảng giá Crunchyroll bỏ offer trial, giữ base plan mua thẳng.");
             AddAction("Giảm 50% (3T)", InappTrialAction.Canva50Off3Months, Violet, "canva.png",
-                "Canva: Giảm 50% Pro & Business (Thu từng tháng x3)",
-                "Thao tác sẽ sửa cache Google Play Billing (có sao lưu) để bật ưu đãi Canva Pro & Business giảm 50% (thu từng tháng x3).");
+                "Canva: Giảm 50% Pro 1T & Business (3 tháng đầu)",
+                "Thao tác sẽ sửa cache Google Play Billing (có sao lưu) để bật ưu đãi Canva Pro 1 tháng & Business giảm 50% (3 tháng đầu, sau đó mở app -> Upgrade your plan).");
             AddAction("Năm 149 TRY", InappTrialAction.CamScanner149Try, Slate, "camscanner.png",
                 "CamScanner: Gói năm 149 TRY (bỏ trial - trả tiền luôn)",
                 "Thao tác sẽ ghim offer 'firstyeardiscount' (TRY 149.00/năm, bỏ trial - trả tiền luôn) cho CamScanner và khởi động lại app.");
@@ -67,6 +67,12 @@ namespace ToolAdb.Features.InappTrial
             AddAction("Năm 250 TRY (50%)", InappTrialAction.InShotYearly50Off, System.Drawing.Color.FromArgb(225, 29, 72), "inshot.png",
                 "InShot Pro: Năm 250 TRY / giảm 50% (bỏ trial)",
                 "Thao tác sẽ ghim offer 'discount-yearly-winback' (giảm 50% năm đầu, VD TRY 250.00/năm, bỏ trial) cho InShot và khởi động lại app.");
+            AddAction("Pro 3T (50%)", InappTrialAction.BandLabPro3Months, System.Drawing.Color.FromArgb(220, 38, 38), "bandlab.png",
+                "BandLab Pro: 3 tháng đầu giảm giá (3-month-discount)",
+                "Thao tác sẽ ghim offer '3-month-discount' (thu từng tháng × 3 chu kỳ, bỏ trial 3 ngày) cho BandLab Pro rồi mở lại app. Vào Get 👑 → chọn Monthly để xem giá trên Google Play.");
+            AddAction("Pro Năm (Rẻ)", InappTrialAction.BandLabProAnnual, System.Drawing.Color.FromArgb(180, 83, 9), "bandlab.png",
+                "BandLab Pro: Gói Năm ưu đãi rẻ nhất theo vùng (upgrade-annual)",
+                "Thao tác sẽ ghim offer năm rẻ nhất (ưu tiên 'upgrade-annual', VD INR 3,900 / NGN 70,000 / TRY 2,889.99) cho BandLab Pro rồi mở lại app. Vào Get 👑 → chọn Annual để xem giá trên Google Play.");
 
             var scanButton = TabUi.ActionButton("Quét offer", Slate, ButtonWidth, TabUi.LoadAppIcon("googleplay.png"), ButtonHeight);
             _toolTip.SetToolTip(scanButton, "Google Play: Quét mọi offer");

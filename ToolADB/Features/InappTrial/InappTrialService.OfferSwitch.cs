@@ -486,7 +486,9 @@ namespace ToolAdb.Features.InappTrial
 
             try
             {
-                CaptureAdb(serial, 5000, "root");
+                string rootOut = CaptureAdb(serial, 5000, "root");
+                if (rootOut.Contains("restarting", StringComparison.OrdinalIgnoreCase))
+                    CaptureAdb(serial, 10000, "wait-for-device");
                 string preflight = CaptureAdb(serial, 8000, "shell",
                     "test -f " + playDb + " && echo PLAY_DB_OK; command -v sqlite3");
                 if (!preflight.Contains("PLAY_DB_OK"))
@@ -548,10 +550,13 @@ namespace ToolAdb.Features.InappTrial
                     string keyHex = parts[0].Trim();
                     string currentDataHex = parts[1].Trim();
                     int oldSpace = (parts.Length >= 3 && int.TryParse(parts[2].Trim(), out int parsedSpace)) ? parsedSpace : 0;
-                    if (string.IsNullOrEmpty(keyHex) || string.IsNullOrEmpty(currentDataHex)) continue;
-                    totalRows++;
+                    if (keyHex.Length < 4 || keyHex.Length % 2 != 0 || currentDataHex.Length < 4 || currentDataHex.Length % 2 != 0)
+                        continue;
 
                     byte[] currentBlob = HexToBytes(currentDataHex);
+                    if (currentBlob.Length == 0) continue;
+                    totalRows++;
+
                     if (!TryExtractProductJsonFromBlob(currentBlob, out string curJson))
                         continue;
 
@@ -559,17 +564,23 @@ namespace ToolAdb.Features.InappTrial
                         continue;
 
                     int snapOfferCount = 0;
+                    JsonArray existingSnapOffers = null;
                     if (snapshots.TryGetValue(keyHex, out string existingSnapHex)
                         && TryExtractProductJsonFromBlob(HexToBytes(existingSnapHex), out string existingSnapJson)
                         && JsonNode.Parse(existingSnapJson) is JsonObject existingSnapProduct
-                        && existingSnapProduct["subscriptionOfferDetails"] is JsonArray existingSnapOffers)
+                        && existingSnapProduct["subscriptionOfferDetails"] is JsonArray snapOffersArray)
                     {
-                        snapOfferCount = existingSnapOffers.Count;
+                        existingSnapOffers = snapOffersArray;
+                        snapOfferCount = snapOffersArray.Count;
                     }
 
-                    // Chỉ lưu/cập nhật snapshot khi chưa có bản gốc hoặc Play Store vừa fetch danh sách ĐẦY ĐỦ hơn;
+                    // Chỉ lưu/cập nhật snapshot khi chưa có bản gốc, Play Store vừa fetch danh sách ĐẦY ĐỦ hơn,
+                    // hoặc Play Store trả về offerId mới chưa từng có trong snapshot cùng kích thước;
                     // tránh ghi đè mất snapshot gốc khi một chế độ giữ >1 offer (như Grok giữ 1 gói tháng + 1 gói năm).
-                    if (snapOfferCount == 0 || curOffers.Count > snapOfferCount)
+                    bool hasNewOfferInFullList = curOffers.Count > 1
+                        && curOffers.Count >= snapOfferCount
+                        && HasUnseenOfferId(existingSnapOffers, curOffers);
+                    if (snapOfferCount == 0 || curOffers.Count > snapOfferCount || hasNewOfferInFullList)
                         snapshots[keyHex] = currentDataHex;
 
                     byte[] sourceBlob = snapshots.TryGetValue(keyHex, out string snapHex) ? HexToBytes(snapHex) : currentBlob;
@@ -639,6 +650,31 @@ namespace ToolAdb.Features.InappTrial
                 try { if (File.Exists(localQuerySql)) File.Delete(localQuerySql); } catch { }
                 try { if (File.Exists(localPatchSql)) File.Delete(localPatchSql); } catch { }
             }
+        }
+
+        private static bool HasUnseenOfferId(JsonArray existingSnapOffers, JsonArray curOffers)
+        {
+            if (existingSnapOffers == null || curOffers == null)
+                return false;
+
+            var snapIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (JsonNode node in existingSnapOffers)
+            {
+                if (node is not JsonObject obj) continue;
+                string bp = obj["basePlanId"]?.GetValue<string>() ?? string.Empty;
+                string oid = obj["offerId"]?.GetValue<string>() ?? string.Empty;
+                snapIds.Add(bp + "|" + oid);
+            }
+
+            foreach (JsonNode node in curOffers)
+            {
+                if (node is not JsonObject obj) continue;
+                string bp = obj["basePlanId"]?.GetValue<string>() ?? string.Empty;
+                string oid = obj["offerId"]?.GetValue<string>() ?? string.Empty;
+                if (!snapIds.Contains(bp + "|" + oid))
+                    return true;
+            }
+            return false;
         }
     }
 }

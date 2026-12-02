@@ -411,7 +411,8 @@ namespace ToolAdb
             // Tạm thời ẩn tab Spoof quốc gia để giao diện gọn hơn (giữ nguyên source Features/GeoSpoof để bật lại khi cần).
             // tabControl.TabPages.Add(new GeoSpoofTab(_adb, GetTargetDevices, SetStatus, StartProgress, StopProgress));
             tabControl.TabPages.Add(new PicsartTab(new PicsartService(_adb), GetTargetDevices));
-            tabControl.TabPages.Add(new GrokTab(new GrokService(_adb), GetTargetDevices));
+            // Tạm thời ẩn tab Grok do các ưu đãi hiện bị server từ chối (STORE_PROOF_OFFER_MISMATCH) — giữ nguyên source Features/Grok để bật lại khi có kèo dùng được.
+            // tabControl.TabPages.Add(new GrokTab(new GrokService(_adb), GetTargetDevices));
             tabControl.TabPages.Add(new InappTrialTab(new InappTrialService(_adb), GetTargetDevices));
 
             // Chỉ cần thêm thẳng giao diện chính vào Form rồi mới khóa chiều ngang sidebar gọn 100px

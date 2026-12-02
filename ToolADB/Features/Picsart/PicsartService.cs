@@ -60,9 +60,8 @@ namespace ToolAdb.Features.Picsart
             new("tr_gold_59_wb", "🏆 Gold 59.99 TRY/năm (winback_75 - 500Cr ✓)", "subscription_picsart_yearly_winback_75discount"),
             new("tr_gold_59_p7", "🧪 Gold 59.99 TRY/năm (p7 - 500Cr ✓)", "subscription_picsart_yearly_p7"),
             new("tr_gold_30_p16", "🧪 Gold 30.00 -> 119.99 TRY/năm (p16 intro)", "subscription_picsart_yearly_p16", "intro-price"),
-            new("tr_gold_m24_wb50", "🏷️ Monthly 12.50 -> 24.99 TRY (winback_dis 50%)", "subscription_picsart_monthly_winback_dis", "50-percent-discount"),
-            new("tr_gold_m24_wb", "📆 Monthly 24.99 TRY/tháng (winback_dis Base)", "subscription_picsart_monthly_winback_dis"),
-            new("tr_plus_m24_p3", "📆 Plus 24.99 TRY/tháng (plus_monthly_p3)", "subscription_plus_monthly_p3"),
+            new("tr_plus_m24_p3_50", "🏷️ Monthly 12.50 -> 24.99 TRY (p3 -50%, Pro 500Cr)", "subscription_plus_monthly_p3", "discount-50-percent"),
+            new("tr_plus_m24_p3", "📆 Monthly 24.99 TRY/tháng (p3 Base - Pro 500Cr ✓)", "subscription_plus_monthly_p3"),
             new("tr_pro_78", "🏆 Pro 78/155 TRY (Intro -> 155.99)", "picsart_pro_yearly_intro", "intro-price"),
             new("tr_pro_4y", "⚡ Pro 78/155 TRY (4Y Intro 500Cr)", "subscription_pro_4_yearly", "intro-price", pinOffer: true),
             new("tr_pro_109", "🏷️ Pro 109.19 TRY (-30% -> 155.99)", "picsart_pro_yearly_promo", "30-percent-discount"),
@@ -385,10 +384,8 @@ namespace ToolAdb.Features.Picsart
                 plans.Add("🏆 Gold 59.99 TRY/năm (500Cr)");
             if (output.Contains("\"package_sku\":\"subscription_picsart_yearly_p16\"", StringComparison.Ordinal))
                 plans.Add("🧪 Gold 30/119 TRY/năm (p16)");
-            if (output.Contains("\"package_sku\":\"subscription_picsart_monthly_winback_dis\"", StringComparison.Ordinal))
-                plans.Add("📆 Monthly 12.50/24.99 TRY (winback_dis)");
             if (output.Contains("\"package_sku\":\"subscription_plus_monthly_p3\"", StringComparison.Ordinal))
-                plans.Add("📆 Plus 24.99 TRY/T (p3)");
+                plans.Add("📆 Pro 24.99 TRY/T (p3 - 500Cr)");
             if (output.Contains("\"package_sku\":\"subscription_pro_monthly_100\"", StringComparison.Ordinal))
                 plans.Add("📆 Pro Tháng _100");
             if (output.Contains("\"package_sku\":\"subscription_pro_monthly\"", StringComparison.Ordinal) || output.Contains("\"package_id\":\"subscription_pro_monthly\"", StringComparison.Ordinal))

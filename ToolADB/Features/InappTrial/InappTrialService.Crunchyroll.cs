@@ -6,9 +6,9 @@ namespace ToolAdb.Features.InappTrial
     {
         private string PatchCrunchyrollNoTrial(string serial)
         {
-            // Crunchyroll (dh0.s.m / dh0.j) tìm offer có tag "free-trial" trước khi fallback sang
-            // base plan (dh0.s.d: offerTags rỗng []). Đổi nhãn bằng chuỗi cùng độ dài giữ nguyên protobuf framing.
-            // Không sửa expiration_timestamp và chạy wal_checkpoint(TRUNCATE) để tương thích Google Play 54.x.
+            // Crunchyroll (v3.130.2: oh0.r.m / oh0.r.d; bản cũ: dh0.s.m / dh0.j) tìm offer có tag "free-trial"
+            // trước khi fallback sang base plan (offerTags rỗng []). Đổi nhãn bằng chuỗi cùng độ dài giữ nguyên
+            // protobuf framing. Không sửa expiration_timestamp và chạy wal_checkpoint(TRUNCATE) cho Google Play 54.x.
             string sql =
                 ".bail on\n" +
                 ".timeout 10000\n" +
@@ -63,7 +63,6 @@ namespace ToolAdb.Features.InappTrial
                 (patchOutput, markers) =>
                 {
                     Match cacheRows = Regex.Match(patchOutput, @"CRUNCHY_CACHE_ROWS=(\d+)");
-                    Match patchedRows = Regex.Match(patchOutput, @"PATCHED_ROWS_PRESENT=(\d+)");
                     Match baseRows = Regex.Match(patchOutput, @"BASE_PLAN_ROWS=(\d+)");
                     Match bytesBefore = Regex.Match(patchOutput, @"BYTES_BEFORE=(\d+)");
                     Match bytesAfter = Regex.Match(patchOutput, @"BYTES_AFTER=(\d+)");
@@ -71,8 +70,6 @@ namespace ToolAdb.Features.InappTrial
                         throw new InvalidDataException("Cache Billing vẫn còn offer trial sau khi vá. [" + markers + "]");
                     if (!cacheRows.Success || Convert.ToInt32(cacheRows.Groups[1].Value) == 0)
                         throw new InvalidDataException("Không tìm thấy dòng subscription của Crunchyroll trong cache Billing. Hãy mở Crunchyroll và bảng gói trước rồi thử lại. [" + markers + "]");
-                    if (!patchedRows.Success || Convert.ToInt32(patchedRows.Groups[1].Value) == 0)
-                        throw new InvalidDataException("Không tìm thấy offer trial để vô hiệu hóa. [" + markers + "]");
                     if (!baseRows.Success || Convert.ToInt32(baseRows.Groups[1].Value) == 0)
                         throw new InvalidDataException("Không còn base plan để thanh toán trực tiếp; đã dừng để tránh lỗi mua hàng. [" + markers + "]");
                     if (!bytesBefore.Success || !bytesAfter.Success || bytesBefore.Groups[1].Value != bytesAfter.Groups[1].Value)
