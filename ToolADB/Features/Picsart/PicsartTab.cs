@@ -10,7 +10,6 @@ namespace ToolAdb.Features.Picsart
         private static readonly Color Teal = Color.FromArgb(14, 116, 144);
         private static readonly Color Emerald = Color.FromArgb(5, 150, 105);
         private static readonly Color Violet = Color.FromArgb(124, 58, 237);
-        private static readonly Color Fuchsia = Color.FromArgb(192, 38, 211);
         private static readonly Color Amber = Color.FromArgb(180, 83, 9);
         private static readonly Color Red = Color.FromArgb(220, 38, 38);
 
@@ -56,21 +55,12 @@ namespace ToolAdb.Features.Picsart
             AddAction("Pro 155.99 (Base)", PicsartAction.ProYearlyNoTrial, Blue, picsartIcon,
                 "Pro Năm 155.99 TRY (base không trial)",
                 "Thao tác sẽ xóa token thuê bao cũ và mở thẳng gói Pro Năm 155.99 TRY (subscription_pro_yearly_no_trial).");
-            AddAction("BF 50% 120 TRY", PicsartAction.ProBf2026Yearly, Fuchsia, picsartIcon,
-                "Pro Năm BF 50% (120 TRY)",
-                "Thao tác sẽ xóa token thuê bao cũ, ép gói BF2026 (sub_pro_yearly_250_winback_bf2026) và ghim offer discount-50 (TRY 120.00/năm nếu acc đủ điều kiện, gốc 239.99).");
             AddPresetButton("Gold 59.99 (500Cr)", "tr_gold_59_wb", Emerald, picsartIcon,
                 "Gold Năm 59.99 TRY/năm (subscription_picsart_yearly_winback_75discount - đã xác nhận đủ 500Cr)",
                 "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet Gold Năm 59.99 TRY (subscription_picsart_yearly_winback_75discount - đủ 500Cr).");
-            AddPresetButton("Gold 30/119 (p16)", "tr_gold_30_p16", Violet, picsartIcon,
-                "Test Thổ (TRY): Mở thẳng subscription_picsart_yearly_p16 [intro-price] (TRY 30.00 năm đầu -> 119.99/năm)",
-                "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet Gold 30.00 -> 119.99 TRY/năm (subscription_picsart_yearly_p16).");
-            AddPresetButton("Monthly 12.5/24.99", "tr_plus_m24_p3_50", Teal, picsartIcon,
-                "Test Thổ (TRY): Mở thẳng subscription_plus_monthly_p3 [discount-50-percent] (TRY 12.50 T1 -> 24.99/tháng, Pro 500Cr)",
-                "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet TRY 12.50 T1 -> 24.99/tháng (subscription_plus_monthly_p3).");
-            AddPresetButton("Monthly 24.99 (Base)", "tr_plus_m24_p3", Emerald, picsartIcon,
-                "Test Thổ (TRY): Mở thẳng subscription_plus_monthly_p3 Base (TRY 24.99/tháng - đã xác nhận Pro đủ 500Cr)",
-                "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet TRY 24.99/tháng (subscription_plus_monthly_p3 - Pro 500Cr).");
+            AddPresetButton("Gold 30/119 Năm (500Cr)", "tr_gold_30_p16", Emerald, picsartIcon,
+                "Gold Năm 30.00 -> 119.99 TRY/năm (subscription_picsart_yearly_p16 [intro-price] - đã xác nhận đủ 500Cr)",
+                "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet Gold Năm 30.00 -> 119.99 TRY/năm (subscription_picsart_yearly_p16 - đủ 500Cr).");
             AddAction("🔄 Reset giữ login", PicsartAction.ResetKeepLogin, Amber, null, "Reset giữ đăng nhập",
                 "Thao tác sẽ đổi ID ứng dụng và sửa hoặc xóa cache thuê bao cục bộ.");
             AddAction("🧹 Xóa dữ liệu", PicsartAction.Reset, Red, null, "Xóa dữ liệu Picsart",
@@ -93,7 +83,8 @@ namespace ToolAdb.Features.Picsart
             _testPresetCombo = new ComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Width = 340,
+                Width = 420,
+                DropDownWidth = 460,
                 Font = new Font("Segoe UI", 9.5f),
                 Margin = new Padding(0, 5, 8, 4)
             };

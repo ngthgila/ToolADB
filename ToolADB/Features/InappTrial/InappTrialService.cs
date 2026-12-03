@@ -14,6 +14,7 @@ namespace ToolAdb.Features.InappTrial
         CamScanner149Try,
         BlinkistPro90Off,
         InShotYearly50Off,
+        InShotCyberWeek,
         BandLabPro3Months,
         BandLabProAnnual
         // Thêm app mới: bổ sung giá trị tại đây, viết InappTrialService.<App>.cs
@@ -42,6 +43,7 @@ namespace ToolAdb.Features.InappTrial
                 InappTrialAction.CamScanner149Try => PatchCamScanner149Try(serial),
                 InappTrialAction.BlinkistPro90Off => PatchBlinkistPro90Off(serial),
                 InappTrialAction.InShotYearly50Off => PatchInShotYearly50Off(serial),
+                InappTrialAction.InShotCyberWeek => PatchInShotCyberWeek(serial),
                 InappTrialAction.BandLabPro3Months => PatchBandLabPro3Months(serial),
                 InappTrialAction.BandLabProAnnual => PatchBandLabProAnnual(serial),
                 _ => throw new ArgumentOutOfRangeException(nameof(action))

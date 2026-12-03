@@ -21,7 +21,9 @@ namespace ToolAdb.Features.InappTrial
                 "FROM cache_table WHERE cache_key LIKE '%callingPackageName=%#%';";
             string output = CaptureAdb(serial, 20000, "shell",
                 "pm list packages -3; echo " + CacheMarker + "; " +
-                "test -f " + PlayBillingDb + " && sqlite3 " + PlayBillingDb + " \"" + sql + "\"");
+                "if [ -f " + PlayBillingDb + " ]; then " +
+                "sqlite3 " + PlayBillingDb + " \"PRAGMA wal_checkpoint(TRUNCATE);\" >/dev/null 2>&1; " +
+                "sqlite3 " + PlayBillingDb + " \"" + sql + "\"; fi");
 
             var result = new DevicePackages();
             bool inCache = false;

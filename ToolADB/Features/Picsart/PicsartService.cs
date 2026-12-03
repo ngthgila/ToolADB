@@ -13,7 +13,6 @@ namespace ToolAdb.Features.Picsart
         Pro1YearlyNoTrial,
         ProYearlyNoTrial,
         Pro4YearlyIntro,
-        ProBf2026Yearly,
         Reset,
         ResetKeepLogin
     }
@@ -57,23 +56,47 @@ namespace ToolAdb.Features.Picsart
 
         internal static readonly PicsartTestPreset[] TestPresets =
         {
+            // --- ĐÃ XÁC NHẬN 500Cr (GÓI NĂM) ---
+            new("tr_gold_30_p16", "🏆 Gold 30.00 -> 119.99 TRY/năm (p16 - 500Cr ✓)", "subscription_picsart_yearly_p16", "intro-price"),
             new("tr_gold_59_wb", "🏆 Gold 59.99 TRY/năm (winback_75 - 500Cr ✓)", "subscription_picsart_yearly_winback_75discount"),
-            new("tr_gold_59_p7", "🧪 Gold 59.99 TRY/năm (p7 - 500Cr ✓)", "subscription_picsart_yearly_p7"),
-            new("tr_gold_30_p16", "🧪 Gold 30.00 -> 119.99 TRY/năm (p16 intro)", "subscription_picsart_yearly_p16", "intro-price"),
-            new("tr_plus_m24_p3_50", "🏷️ Monthly 12.50 -> 24.99 TRY (p3 -50%, Pro 500Cr)", "subscription_plus_monthly_p3", "discount-50-percent"),
-            new("tr_plus_m24_p3", "📆 Monthly 24.99 TRY/tháng (p3 Base - Pro 500Cr ✓)", "subscription_plus_monthly_p3"),
-            new("tr_pro_78", "🏆 Pro 78/155 TRY (Intro -> 155.99)", "picsart_pro_yearly_intro", "intro-price"),
-            new("tr_pro_4y", "⚡ Pro 78/155 TRY (4Y Intro 500Cr)", "subscription_pro_4_yearly", "intro-price", pinOffer: true),
-            new("tr_pro_109", "🏷️ Pro 109.19 TRY (-30% -> 155.99)", "picsart_pro_yearly_promo", "30-percent-discount"),
-            new("tr_pro_124", "🏷️ Pro 124.79 TRY (-20% -> 155.99)", "picsart_pro_yearly_promo", "20-percent-discount"),
-            new("tr_pro_140", "🏷️ Pro 140.39 TRY (-10% -> 155.99)", "picsart_pro_yearly_promo", "10-percent-discount"),
-            new("tr_pro_120_250", "🎁 Pro 120 TRY (-50% Winback 250Cr)", "sub_pro_yearly_250_winback_bf2026", "discount-50"),
-            new("tr_pro_93", "🏷️ Pro 93.59 TRY (Campaign Intro)", "picsart_pro_yearly_promo_campaign", "intro-price"),
+            new("tr_gold_59_p7", "🏆 Gold 59.99 TRY/năm (p7 - 500Cr ✓)", "subscription_picsart_yearly_p7"),
+            new("tr_pro_78", "🏆 Pro 78/155 TRY/năm (Intro - 500Cr ✓)", "picsart_pro_yearly_intro", "intro-price"),
+            new("tr_pro_4y", "⚡ Pro 78/155 TRY/năm (4Y Intro - 500Cr ✓)", "subscription_pro_4_yearly", "intro-price", pinOffer: true),
+            new("tr_pro_109", "🏷️ Pro 109.19 TRY/năm (-30% -> 155.99)", "picsart_pro_yearly_promo", "30-percent-discount"),
+            new("tr_pro_124", "🏷️ Pro 124.79 TRY/năm (-20% -> 155.99)", "picsart_pro_yearly_promo", "20-percent-discount"),
+            new("tr_pro_140", "🏷️ Pro 140.39 TRY/năm (-10% -> 155.99)", "picsart_pro_yearly_promo", "10-percent-discount"),
+            new("tr_pro_93", "🏷️ Pro 93.59 TRY/năm (Campaign Intro)", "picsart_pro_yearly_promo_campaign", "intro-price"),
             new("tr_pro_132", "📅 Pro 132.50 TRY/năm (No Trial)", "subscription_pro_1_yearly", "", pinBaseOnly: true),
-            new("tr_pro_155", "💎 Pro 155.99 TRY/năm (Base No Trial)", "subscription_pro_yearly_no_trial"),
-            new("tr_pro_m50", "📆 Pro 64.99 TRY/tháng (monthly_50)", "subscription_pro_monthly_50"),
-            new("tr_pro_m100", "📆 Pro 49.99 TRY/tháng (monthly_100)", "subscription_pro_monthly_100"),
-            new("tr_gold_92", "🧪 Gold 92.99 TRY/năm (am)", "subscription_picsart_yearly_am")
+            new("tr_pro_155", "💎 Pro 155.99 TRY/năm (Base - 500Cr ✓)", "subscription_pro_yearly_no_trial"),
+
+            // --- CẦN TEST CREDIT: QUÝ & THÁNG ---
+            new("tr_q_student_50", "🧪 [Quý] 37.50 -> 74.99 TRY/3T (student -50%)", "subscriotion_quarterly_student_discount", "discount-50-percent"),
+            new("tr_q_student", "🧪 [Quý] 74.99 TRY/3T (student Base)", "subscriotion_quarterly_student_discount"),
+            new("tr_plus_tier_m49", "🧪 [Tháng] Plus Tier 49.99 TRY/T", "subscription_plus_tier_monthly"),
+            new("tr_plus_tier1_m49", "🧪 [Tháng] Plus Tier 1 49.99 TRY/T", "subscription_plus_tier_1_monthly"),
+            new("tr_plus_m_jp2", "🧪 [Tháng] Plus jp2 53.99 TRY/T", "subscription_plus_monthly_jp2"),
+            new("tr_picsart_m_p5", "🧪 [Tháng] Picsart Monthly p5 57.99 TRY/T", "subscription_picsart_monthly_p5"),
+            new("tr_picsart_m_us", "🧪 [Tháng] Picsart Monthly us 60.99 TRY/T", "subscription_picsart_monthly_us"),
+            new("tr_picsart_m_p4", "🧪 [Tháng] Picsart Monthly p4 77.99 TRY/T", "subscription_picsart_monthly_p4"),
+
+            // --- CẦN TEST CREDIT: TUẦN ---
+            new("tr_plus_w35", "🧪 [Tuần] Plus Weekly 35.99 TRY/tuần", "subscription_plus_weekly"),
+            new("tr_pro_w45", "🧪 [Tuần] Pro Weekly 45.99 TRY/tuần", "subscription_pro_weekly"),
+
+            // --- CẦN TEST CREDIT: NĂM GIÁ RẺ KHÁC ---
+            new("tr_gold_jp3_m5", "🧪 [Năm] 5.08 TRY T1 -> 119.99 TRY/năm (jp3)", "subscription_picsart_yearly_jp3", "intro-offer"),
+            new("tr_gold_p14_w2", "🧪 [Năm] 2.00 TRY 7N -> 119.99 TRY/năm (p14)", "subscription_picsart_p14_yearly", "low-price-7-days"),
+            new("tr_gold_59_p6bh", "🧪 [Năm] Gold 59.99 TRY/năm (p6_in_bh Base)", "subscription_picsart_yearly_p6_in_bh", "", pinBaseOnly: true),
+            new("tr_gold_60_p15", "🧪 [Năm] Gold 60 -> 119.99 TRY/năm (p15 intro)", "subscription_picsart_yearly_p15", "intro-price"),
+            new("tr_gold_60_wbd", "🧪 [Năm] Gold 60 -> 119.99 TRY/năm (winback_d -50%)", "subscription_picsart_yearly_winback_d", "fifty-percent-dis"),
+            new("tr_gold_60_p10", "🧪 [Năm] Free 7N -> 60 -> 119.99 TRY/năm (p10)", "subscription_picsart_p10_yearly", "freetrial"),
+            new("tr_gold_89_25off", "🧪 [Năm] Free 7N -> 89.99 -> 119.99 TRY/năm (25_off)", "subscription_picsart_yearly_25_off_promo", "freetrial-introprice"),
+            new("tr_gold_92", "🧪 [Năm] Gold 92.99 TRY/năm (am Base)", "subscription_picsart_yearly_am", "", pinBaseOnly: true),
+            new("tr_gold_114_p6", "🧪 [Năm] Gold 114.99 TRY/năm (p6 Base)", "subscription_picsart_yearly_p6", "", pinBaseOnly: true),
+            new("tr_plus_119_tier", "🧪 [Năm] Plus Tier 119.99 TRY/năm (no trial)", "subscription_plus_tier_yearly_no_trial"),
+            new("tr_plus_119_p1", "🧪 [Năm] Plus p1 119.99 TRY/năm (Base)", "subscription_plus_yearly_p1", "", pinBaseOnly: true),
+            new("tr_gold_119_global", "🧪 [Năm] Gold 119.99 TRY/năm (global Base)", "subscription_picsart_yearly_global"),
+            new("tr_pro_132_2y", "🧪 [Năm] Pro 132.59 -> 155.99 TRY/năm (2_yearly)", "subscription_pro_2_yearly", "intro-price")
         };
 
         internal PicsartService(AdbClient adb) => _adb = adb;
@@ -148,14 +171,6 @@ namespace ToolAdb.Features.Picsart
                         preferredOfferId: "intro-price",
                         isProTab: true,
                         "⚡ Đã ép Gói Pro Năm Intro (subscription_pro_4_yearly - TRY 78.00/năm × 2, gốc 155.99)!");
-
-                case PicsartAction.ProBf2026Yearly:
-                    return ForcePromoPlan(
-                        serial, newDeviceId,
-                        "sub_pro_yearly_250_winback_bf2026",
-                        preferredOfferId: "discount-50",
-                        isProTab: true,
-                        "🎁 Đã ép Gói Pro Năm BF 50% 250Cr (sub_pro_yearly_250_winback_bf2026 - TRY 120.00/năm)!");
 
                 default:
                     throw new ArgumentOutOfRangeException(nameof(action));
@@ -376,18 +391,12 @@ namespace ToolAdb.Features.Picsart
                 plans.Add("🏆 Pro Năm Intro 78/155 TRY");
             if (output.Contains("\"package_sku\":\"picsart_pro_yearly_promo\"", StringComparison.Ordinal))
                 plans.Add("🏷️ Pro Năm Promo (-10/-20/-30%)");
-            if (output.Contains("\"package_sku\":\"sub_pro_yearly_250_winback_bf2026\"", StringComparison.Ordinal) || output.Contains("\"package_id\":\"sub_pro_yearly_250_winback_bf2026\"", StringComparison.Ordinal))
-                plans.Add("🎁 Pro Năm BF 50% (120 TRY)");
             if (output.Contains("\"package_sku\":\"subscription_pro_1_yearly\"", StringComparison.Ordinal) || output.Contains("\"package_id\":\"subscription_pro_1_yearly\"", StringComparison.Ordinal))
                 plans.Add("📅 Pro Năm 132.50 TRY");
             if (output.Contains("\"package_sku\":\"subscription_picsart_yearly_winback_75discount\"", StringComparison.Ordinal) || output.Contains("\"package_sku\":\"subscription_picsart_yearly_p7\"", StringComparison.Ordinal))
                 plans.Add("🏆 Gold 59.99 TRY/năm (500Cr)");
             if (output.Contains("\"package_sku\":\"subscription_picsart_yearly_p16\"", StringComparison.Ordinal))
-                plans.Add("🧪 Gold 30/119 TRY/năm (p16)");
-            if (output.Contains("\"package_sku\":\"subscription_plus_monthly_p3\"", StringComparison.Ordinal))
-                plans.Add("📆 Pro 24.99 TRY/T (p3 - 500Cr)");
-            if (output.Contains("\"package_sku\":\"subscription_pro_monthly_100\"", StringComparison.Ordinal))
-                plans.Add("📆 Pro Tháng _100");
+                plans.Add("🏆 Gold 30/119 TRY/năm (p16 - 500Cr)");
             if (output.Contains("\"package_sku\":\"subscription_pro_monthly\"", StringComparison.Ordinal) || output.Contains("\"package_id\":\"subscription_pro_monthly\"", StringComparison.Ordinal))
                 plans.Add("gói tháng gốc");
             else if (output.Contains("pro_monthly", StringComparison.Ordinal) || output.Contains("plus_monthly", StringComparison.Ordinal))

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using ToolAdb.UI;
 
 namespace ToolAdb.Features.InappTrial
@@ -67,6 +66,9 @@ namespace ToolAdb.Features.InappTrial
             AddAction("Năm 250 TRY (50%)", InappTrialAction.InShotYearly50Off, System.Drawing.Color.FromArgb(225, 29, 72), "inshot.png",
                 "InShot Pro: Năm 250 TRY / giảm 50% (bỏ trial)",
                 "Thao tác sẽ ghim offer 'discount-yearly-winback' (giảm 50% năm đầu, VD TRY 250.00/năm, bỏ trial) cho InShot và khởi động lại app.");
+            AddAction("Cyber Week 30/50%", InappTrialAction.InShotCyberWeek, Fuchsia, "inshot.png",
+                "InShot Pro: Bật Cyber Week (Tháng -30% & Năm -50%)",
+                "Thao tác sẽ bật lại sự kiện Cyber Week (Tháng -30% tháng đầu & Năm -50% năm đầu) trong cấu hình cục bộ của InShot và mở lại app.");
             AddAction("Pro 3T (50%)", InappTrialAction.BandLabPro3Months, System.Drawing.Color.FromArgb(220, 38, 38), "bandlab.png",
                 "BandLab Pro: 3 tháng đầu giảm giá (3-month-discount)",
                 "Thao tác sẽ ghim offer '3-month-discount' (thu từng tháng × 3 chu kỳ, bỏ trial 3 ngày) cho BandLab Pro rồi mở lại app. Vào Get 👑 → chọn Monthly để xem giá trên Google Play.");
@@ -270,10 +272,14 @@ namespace ToolAdb.Features.InappTrial
                     return;
                 }
 
-                string reportPath = InappTrialService.SaveOfferReport(all, packageName);
-                int offerCount = all.Select(x => x.Serial + "|" + x.ProductId + "|" + x.BasePlanId + "|" + x.OfferId).Distinct().Count();
-                _summary.Text = $"Đã quét {offerCount} offer/base plan ({all.Count} pricing phase) của {packageName}.";
-                ShowOfferResults(all, packageName, reportPath);
+                _summary.Text = $"Đang quy đổi tỷ giá USD và tổng hợp offer của {packageName}…";
+                UsdRateSnapshot rates = await Task.Run(UsdExchangeRates.GetSnapshot);
+                if (IsDisposed) return;
+
+                string reportPath = InappTrialService.SaveOfferReport(all, packageName, rates);
+                List<OfferComparisonRow> comparisonRows = OfferComparisonBuilder.BuildRows(all, rates);
+                _summary.Text = $"Đã quét {comparisonRows.Count} gói/offer ({all.Count} phase) của {packageName} ({rates.SourceNote}).";
+                ShowOfferResults(all, comparisonRows, rates, packageName, reportPath);
             }
             finally
             {
@@ -382,38 +388,14 @@ namespace ToolAdb.Features.InappTrial
             return packageName;
         }
 
-        private void ShowOfferResults(List<BillingOfferInfo> offers, string packageName, string reportPath)
+        private void ShowOfferResults(
+            List<BillingOfferInfo> offers,
+            List<OfferComparisonRow> comparisonRows,
+            UsdRateSnapshot rates,
+            string packageName,
+            string reportPath)
         {
-            var form = new Form
-            {
-                Text = "Google Play Offers - " + packageName,
-                Size = new Size(1320, 680),
-                MinimumSize = new Size(950, 500),
-                StartPosition = FormStartPosition.CenterParent,
-                Font = new Font("Segoe UI", 9f)
-            };
-            var summary = new Label
-            {
-                Dock = DockStyle.Top, Height = 45, Padding = new Padding(10, 7, 10, 5),
-                Text = $"{offers.Count} pricing phase | Báo cáo: {reportPath}", AutoEllipsis = true
-            };
-            var offerGrid = new DataGridView
-            {
-                Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
-                RowHeadersVisible = false, AutoGenerateColumns = true,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.DisplayedCells,
-                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                DataSource = offers
-            };
-            var openReport = new Button { Dock = DockStyle.Bottom, Height = 38, Text = "Mở thư mục báo cáo" };
-            openReport.Click += (sender, args) =>
-            {
-                try { Process.Start("explorer.exe", "/select,\"" + reportPath + "\""); }
-                catch (Exception ex) { MessageBox.Show(this, ex.Message, "Không mở được báo cáo"); }
-            };
-            form.Controls.Add(offerGrid);
-            form.Controls.Add(summary);
-            form.Controls.Add(openReport);
+            using var form = new OfferComparisonForm(packageName, offers, comparisonRows, rates, reportPath);
             form.ShowDialog(this);
         }
 
