@@ -75,6 +75,12 @@ namespace ToolAdb.Features.InappTrial
             AddAction("Pro Năm (Rẻ)", InappTrialAction.BandLabProAnnual, System.Drawing.Color.FromArgb(180, 83, 9), "bandlab.png",
                 "BandLab Pro: Gói Năm ưu đãi rẻ nhất theo vùng (upgrade-annual)",
                 "Thao tác sẽ ghim offer năm rẻ nhất (ưu tiên 'upgrade-annual', VD INR 3,900 / NGN 70,000 / TRY 2,889.99) cho BandLab Pro rồi mở lại app. Vào Get 👑 → chọn Annual để xem giá trên Google Play.");
+            AddAction("Năm 2999 TRY", InappTrialAction.EvotoAnnualNoTrial, System.Drawing.Color.FromArgb(219, 39, 119), "evoto.png",
+                "Evoto: Gói Năm ưu đãi rẻ nhất (bỏ trial — VD 2,999.99 TRY / 14,900 PKR)",
+                "Thao tác sẽ bỏ offer trial trên SKU 1009 và ghim offer giảm giá năm đầu (ưu tiên Black Friday 2,999.99 TRY / 14,900 PKR, không trial) trên SKU 1008 rồi mở lại Evoto. Vào màn nâng cấp → bấm Subscribe Now.");
+            AddAction("Năm -50% OFF", InappTrialAction.PraktikaAnnual50Off, Violet, "praktika.png",
+                "Praktika: Mở thẳng ưu đãi Năm -50% OFF (999.50 TRY / ₱999.50 / ₹1,499.50)",
+                "Thao tác sẽ đóng paywall mặc định (nếu đang mở) rồi gọi deeplink chính thức để bật màn ưu đãi Năm -50% OFF (50_off_annual, VD 999.50 TRY / ₱999.50 / ₹1,499.50) trên Praktika.");
 
             var scanButton = TabUi.ActionButton("Quét offer", Slate, ButtonWidth, TabUi.LoadAppIcon("googleplay.png"), ButtonHeight);
             _toolTip.SetToolTip(scanButton, "Google Play: Quét mọi offer");

@@ -16,7 +16,9 @@ namespace ToolAdb.Features.InappTrial
         InShotYearly50Off,
         InShotCyberWeek,
         BandLabPro3Months,
-        BandLabProAnnual
+        BandLabProAnnual,
+        EvotoAnnualNoTrial,
+        PraktikaAnnual50Off
         // Thêm app mới: bổ sung giá trị tại đây, viết InappTrialService.<App>.cs
         // và khai báo nút trong InappTrialTab.
     }
@@ -46,6 +48,8 @@ namespace ToolAdb.Features.InappTrial
                 InappTrialAction.InShotCyberWeek => PatchInShotCyberWeek(serial),
                 InappTrialAction.BandLabPro3Months => PatchBandLabPro3Months(serial),
                 InappTrialAction.BandLabProAnnual => PatchBandLabProAnnual(serial),
+                InappTrialAction.EvotoAnnualNoTrial => PatchEvotoAnnualNoTrial(serial),
+                InappTrialAction.PraktikaAnnual50Off => PatchPraktikaAnnual50Off(serial),
                 _ => throw new ArgumentOutOfRangeException(nameof(action))
             };
         }
