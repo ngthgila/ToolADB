@@ -55,9 +55,6 @@ namespace ToolAdb.Features.Picsart
             AddAction("Pro 155.99 (Base)", PicsartAction.ProYearlyNoTrial, Blue, picsartIcon,
                 "Pro Năm 155.99 TRY (base không trial)",
                 "Thao tác sẽ xóa token thuê bao cũ và mở thẳng gói Pro Năm 155.99 TRY (subscription_pro_yearly_no_trial).");
-            AddPresetButton("Gold 59.99 (500Cr)", "tr_gold_59_wb", Emerald, picsartIcon,
-                "Gold Năm 59.99 TRY/năm (subscription_picsart_yearly_winback_75discount - đã xác nhận đủ 500Cr)",
-                "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet Gold Năm 59.99 TRY (subscription_picsart_yearly_winback_75discount - đủ 500Cr).");
             AddPresetButton("Gold 30/119 Năm (500Cr)", "tr_gold_30_p16", Emerald, picsartIcon,
                 "Gold Năm 30.00 -> 119.99 TRY/năm (subscription_picsart_yearly_p16 [intro-price] - đã xác nhận đủ 500Cr)",
                 "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet Gold Năm 30.00 -> 119.99 TRY/năm (subscription_picsart_yearly_p16 - đủ 500Cr).");
