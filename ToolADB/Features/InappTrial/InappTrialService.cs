@@ -8,6 +8,7 @@ namespace ToolAdb.Features.InappTrial
         ChessNoTrial,
         Chess50Off,
         DuolingoNoTrial,
+        DuolingoSkipOnboarding,
         ZoomNoTrial,
         CrunchyrollNoTrial,
         Canva50Off3Months,
@@ -18,7 +19,8 @@ namespace ToolAdb.Features.InappTrial
         BandLabPro3Months,
         BandLabProAnnual,
         EvotoAnnualNoTrial,
-        PraktikaAnnual50Off
+        PraktikaAnnual50Off,
+        DeezerNoTrial
         // Thêm app mới: bổ sung giá trị tại đây, viết InappTrialService.<App>.cs
         // và khai báo nút trong InappTrialTab.
     }
@@ -39,6 +41,7 @@ namespace ToolAdb.Features.InappTrial
                 InappTrialAction.ChessNoTrial => PatchChessNoTrial(serial),
                 InappTrialAction.Chess50Off => PatchChess50Off(serial),
                 InappTrialAction.DuolingoNoTrial => PatchDuolingoNoTrial(serial),
+                InappTrialAction.DuolingoSkipOnboarding => OpenDuolingoPurchaseDirect(serial),
                 InappTrialAction.ZoomNoTrial => PatchZoomNoTrial(serial),
                 InappTrialAction.CrunchyrollNoTrial => PatchCrunchyrollNoTrial(serial),
                 InappTrialAction.Canva50Off3Months => PatchCanva50Off(serial),
@@ -50,6 +53,7 @@ namespace ToolAdb.Features.InappTrial
                 InappTrialAction.BandLabProAnnual => PatchBandLabProAnnual(serial),
                 InappTrialAction.EvotoAnnualNoTrial => PatchEvotoAnnualNoTrial(serial),
                 InappTrialAction.PraktikaAnnual50Off => PatchPraktikaAnnual50Off(serial),
+                InappTrialAction.DeezerNoTrial => PatchDeezerNoTrial(serial),
                 _ => throw new ArgumentOutOfRangeException(nameof(action))
             };
         }

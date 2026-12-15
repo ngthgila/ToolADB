@@ -42,22 +42,25 @@ namespace ToolAdb.Features.Picsart
             AddAction("💳 Mở bảng giá", PicsartAction.OpenPricing, Blue, null, "Mở bảng giá Picsart");
             AddAction("Pro 78/155 (4Y)", PicsartAction.Pro4YearlyIntro, Violet, picsartIcon,
                 "Pro Năm 78/155 TRY (subscription_pro_4_yearly - đủ 500Cr/tháng × 1 năm)",
-                "Thao tác sẽ xóa token thuê bao cũ, ép gói Pro Năm Intro (subscription_pro_4_yearly, intro-price: 78 TRY nếu còn intro, hoặc 155.99 TRY gốc).");
-            AddPresetButton("Pro 78/155 (Intro)", "tr_pro_78", Violet, picsartIcon,
-                "Test Thổ (TRY): Mở thẳng picsart_pro_yearly_intro [intro-price] (78.00 -> 155.99 TRY/năm)",
-                "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet picsart_pro_yearly_intro (intro-price: 78 TRY / 155.99 TRY).");
+                "Thao tác sẽ xóa token thuê bao cũ, ghim offer intro-price (78 TRY / 155.99 TRY) và mở thẳng checkout subscription_pro_4_yearly.");
             AddPresetButton("Pro 109.19 (-30%)", "tr_pro_109", Teal, picsartIcon,
                 "Test Thổ (TRY): Mở thẳng picsart_pro_yearly_promo [30-percent-discount] (109.19 TRY/năm)",
                 "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet picsart_pro_yearly_promo (30-percent-discount: TRY 109.19/năm).");
             AddAction("Pro 132.5 (NoTrial)", PicsartAction.Pro1YearlyNoTrial, Emerald, picsartIcon,
-                "Pro Năm 132.50 TRY (bỏ trial)",
+                "Pro Năm 132.50 TRY (Skip Trial -> Base 500Cr)",
                 "Thao tác sẽ xóa token thuê bao cũ, bỏ trial 7 ngày của subscription_pro_1_yearly và mở thẳng gói Pro Năm 132.50 TRY.");
             AddAction("Pro 155.99 (Base)", PicsartAction.ProYearlyNoTrial, Blue, picsartIcon,
-                "Pro Năm 155.99 TRY (base không trial)",
+                "Pro Năm 155.99 TRY (Base sạch không trial - 500Cr ✓)",
                 "Thao tác sẽ xóa token thuê bao cũ và mở thẳng gói Pro Năm 155.99 TRY (subscription_pro_yearly_no_trial).");
             AddPresetButton("Gold 30/119 Năm (500Cr)", "tr_gold_30_p16", Emerald, picsartIcon,
-                "Gold Năm 30.00 -> 119.99 TRY/năm (subscription_picsart_yearly_p16 [intro-price] - đã xác nhận đủ 500Cr)",
-                "Thao tác sẽ xóa token cũ và mở thẳng checkout sheet Gold Năm 30.00 -> 119.99 TRY/năm (subscription_picsart_yearly_p16 - đủ 500Cr).");
+                "Gold Năm 30.00 -> 119.99 TRY/năm (subscription_picsart_yearly_p16 [intro-price] - đủ 500Cr)",
+                "Thao tác sẽ xóa token cũ, ghim intro-price và mở thẳng checkout Gold Năm 30.00 -> 119.99 TRY/năm (subscription_picsart_yearly_p16).");
+            AddPresetButton("Gold 92.99 (NoTrial)", "tr_gold_92", Teal, picsartIcon,
+                "Gold Năm 92.99 TRY/năm (subscription_picsart_yearly_am - Skip Trial giữ Base)",
+                "Thao tác sẽ xóa token cũ, bỏ trial 7 ngày của subscription_picsart_yearly_am và mở thẳng Base TRY 92.99/năm.");
+            AddPresetButton("Gold 119.99 (p11 Base)", "tr_gold_119_p11", Blue, picsartIcon,
+                "Gold Năm 119.99 TRY/năm (subscription_picsart_p11_yearly - Base sạch không vướng not eligible)",
+                "Thao tác sẽ xóa token cũ và mở thẳng Base TRY 119.99/năm (subscription_picsart_p11_yearly - không intro, không trial).");
             AddAction("🔄 Reset giữ login", PicsartAction.ResetKeepLogin, Amber, null, "Reset giữ đăng nhập",
                 "Thao tác sẽ đổi ID ứng dụng và sửa hoặc xóa cache thuê bao cục bộ.");
             AddAction("🧹 Xóa dữ liệu", PicsartAction.Reset, Red, null, "Xóa dữ liệu Picsart",

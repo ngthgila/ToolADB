@@ -330,7 +330,7 @@ namespace ToolAdb
             AddBtn(cardSetup, "Setup Android (All)", Color.FromArgb(16, 185, 129), async () => await ActionSetupAll());
             AddBtn(cardSetup, "Gửi File vào máy", Color.FromArgb(16, 185, 129), async () => await ActionPushFile());
             AddBtn(cardSetup, "Cài File .APK", Color.FromArgb(16, 185, 129), async () => await ActionInstallApkFileDialog());
-            AddBtn(cardSetup, "Cài File .APKM", Color.FromArgb(16, 185, 129), async () => await ActionInstallApkmFileDialog());
+            AddBtn(cardSetup, "Cài APKM/XAPK/APKS", Color.FromArgb(16, 185, 129), async () => await ActionInstallApkBundleDialog());
             AddBtn(cardSetup, "Mở Sync Settings", Color.FromArgb(219, 39, 119), async () => await ActionRunAdbOnSelectedAsync("Open Sync", "shell am start -a android.settings.SYNC_SETTINGS"));
             ReflowCardCompact(cardSetup, Color.FromArgb(16, 185, 129), flowDash);
 
@@ -480,8 +480,7 @@ namespace ToolAdb
         {
             try
             {
-                if (!File.Exists(Path.Combine(folderPath, "base.apk"))) return;
-                var apkFiles = Directory.GetFiles(folderPath, "*.apk");
+                var apkFiles = CollectOrderedBundleApks(folderPath);
                 if (apkFiles.Length == 0) return;
                 var args = new List<string> { "-s", deviceId, "install-multiple", "-i", "com.android.vending" };
                 args.AddRange(apkFiles);
@@ -1539,35 +1538,93 @@ setprop sys.powerctl reboot
                 "Cài APK", "Đang cài APK...", installed => $"Đã cài APK trên {installed}/{targets.Count} thiết bị.");
         }
 
-        private async Task ActionInstallApkmFileDialog()
+        private async Task ActionInstallApkBundleDialog()
         {
-            var t = GetTargetDevices(); if (t.Count == 0) { MessageBox.Show("Chưa chọn thiết bị!"); return; }
-            using var d = new OpenFileDialog { Filter = "APKM/ZIP|*.apkm;*.zip" };
-            if (d.ShowDialog() == DialogResult.OK)
+            var targets = GetTargetDevices();
+            if (targets.Count == 0)
             {
-                StartProgress();
-                await Task.Run(() => Parallel.ForEach(t, id => InstallApkmZipLogic(id, d.FileName)));
-                StopProgress(); MessageBox.Show("Cài APKM xong.");
+                MessageBox.Show("Chưa chọn thiết bị!");
+                return;
+            }
+
+            using var dialog = new OpenFileDialog
+            {
+                Title = "Chọn file APKM / XAPK / APKS / ZIP",
+                Filter = "APK Bundle (*.apkm;*.xapk;*.apks;*.zip)|*.apkm;*.xapk;*.apks;*.zip|Tất cả file (*.*)|*.*"
+            };
+            if (dialog.ShowDialog() != DialogResult.OK) return;
+
+            string bundlePath = dialog.FileName;
+            string bundleName = Path.GetFileName(bundlePath);
+            var tmp = Path.Combine(Path.GetTempPath(), "ToolADB_Bundle_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                SetStatus($"Đang giải nén {bundleName}...");
+                try
+                {
+                    Directory.CreateDirectory(tmp);
+                    await Task.Run(() => ZipFile.ExtractToDirectory(bundlePath, tmp));
+                }
+                catch (Exception ex)
+                {
+                    SetStatus($"Lỗi giải nén {bundleName}");
+                    MessageBox.Show($"Không giải nén được gói '{bundleName}':\n{ex.Message}",
+                        "Cài APKM/XAPK/APKS", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                var apks = CollectOrderedBundleApks(tmp);
+                if (apks.Length == 0)
+                {
+                    SetStatus($"Không tìm thấy file .apk trong {bundleName}");
+                    MessageBox.Show($"Không tìm thấy file .apk nào bên trong '{bundleName}'.",
+                        "Cài APKM/XAPK/APKS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                await RunAdbFileActionAsync(targets, new[] { "install-multiple", "-r" }.Concat(apks).ToArray(), 300000,
+                    "Cài APKM/XAPK/APKS", $"Đang cài {apks.Length} APK từ {bundleName}...",
+                    installed => $"Đã cài xong ({apks.Length} APK) trên {installed}/{targets.Count} thiết bị.");
+
+                string obbRoot = Path.Combine(tmp, "Android", "obb");
+                if (Directory.Exists(obbRoot))
+                {
+                    var obbEntries = Directory.GetFileSystemEntries(obbRoot);
+                    if (obbEntries.Length > 0)
+                    {
+                        await Task.Run(() => Parallel.ForEach(targets, id =>
+                        {
+                            foreach (var entry in obbEntries)
+                                _adb.RunOnDevice(id, 120000, "push", entry, "/sdcard/Android/obb/");
+                        }));
+                    }
+                }
+            }
+            finally
+            {
+                try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { }
             }
         }
 
-        private void InstallApkmZipLogic(string id, string path)
+        /// <summary>
+        /// Thu thập toàn bộ file *.apk trong thư mục giải nén và sắp xếp APK gốc lên đầu
+        /// (hỗ trợ cả .xapk không đặt tên base.apk và bỏ qua file metadata ._ của macOS).
+        /// </summary>
+        private static string[] CollectOrderedBundleApks(string rootDir)
         {
-            var tmp = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-            try
-            {
-                Directory.CreateDirectory(tmp); ZipFile.ExtractToDirectory(path, tmp);
-                var baseApk = Directory.GetFiles(tmp, "base.apk", SearchOption.AllDirectories).FirstOrDefault();
-                if (baseApk != null)
+            return Directory.GetFiles(rootDir, "*.apk", SearchOption.AllDirectories)
+                .Where(path => !Path.GetFileName(path).StartsWith("._", StringComparison.Ordinal))
+                .OrderBy(path =>
                 {
-                    var splits = Directory.GetFiles(tmp, "*.apk", SearchOption.AllDirectories).Where(x => !x.EndsWith("base.apk"));
-                    var args = new List<string> { "-s", id, "install-multiple", "-r", baseApk };
-                    args.AddRange(splits);
-                    _adb.Run(args);
-                }
-            }
-            catch { }
-            finally { try { Directory.Delete(tmp, true); } catch { } }
+                    string name = Path.GetFileName(path);
+                    if (name.Equals("base.apk", StringComparison.OrdinalIgnoreCase)) return 0;
+                    bool isSplit = name.StartsWith("config.", StringComparison.OrdinalIgnoreCase)
+                        || name.StartsWith("split_", StringComparison.OrdinalIgnoreCase)
+                        || name.Contains(".config.", StringComparison.OrdinalIgnoreCase);
+                    return isSplit ? 2 : 1;
+                })
+                .ThenByDescending(path => new FileInfo(path).Length)
+                .ToArray();
         }
         private async Task ActionPushFile()
         {

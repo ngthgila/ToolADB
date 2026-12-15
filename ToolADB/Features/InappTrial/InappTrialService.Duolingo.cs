@@ -151,5 +151,53 @@ namespace ToolAdb.Features.InappTrial
                 try { File.WriteAllText(logFile, log.ToString(), new UTF8Encoding(false)); } catch (IOException) { }
             }
         }
+
+        private const string DuolingoPackage = "com.duolingo";
+        private const string DuolingoLaunchActivity = "com.duolingo/.splash.LaunchActivity";
+        private const string DuolingoPremiumDeeplink = "duolingo://premium?source=shop";
+
+        /// <summary>
+        /// Gọi deeplink chính thức vào thẳng màn mua gói (PlusPurchaseFlowActivity) để bỏ qua
+        /// bài chào mừng / bài khởi động sau khi đã đăng nhập hoặc tạo acc mới trên Duolingo.
+        /// </summary>
+        private string OpenDuolingoPurchaseDirect(string serial)
+        {
+            string pkgPath = CaptureAdb(serial, 6000, "shell", $"pm path {DuolingoPackage}").Trim();
+            if (string.IsNullOrEmpty(pkgPath))
+                throw new FileNotFoundException($"Không tìm thấy ứng dụng {DuolingoPackage} trên thiết bị.");
+
+            // Deeplink duolingo://premium chỉ nhảy qua WelcomeFlowActivity / SessionActivity
+            // khi phiên app đã khởi tạo sẵn trong RAM (nếu cold-start sẽ bị bật về WelcomeFlow).
+            string pid = CaptureAdb(serial, 5000, "shell", $"pidof {DuolingoPackage}").Trim();
+            if (string.IsNullOrEmpty(pid))
+            {
+                CaptureAdb(serial, 8000, "shell", $"monkey -p {DuolingoPackage} -c android.intent.category.LAUNCHER 1");
+                Thread.Sleep(3500);
+            }
+
+            // Clear top để intent đi thẳng vào LaunchActivity thay vì bị WelcomeFlowActivity nuốt mất onNewIntent.
+            string launchOut = CaptureAdb(
+                serial,
+                12000,
+                "shell",
+                $"am start -W -a android.intent.action.VIEW -d '{DuolingoPremiumDeeplink}' --activity-clear-top -n {DuolingoLaunchActivity}").Trim();
+
+            if (launchOut.Contains("Error:", StringComparison.OrdinalIgnoreCase))
+            {
+                launchOut = CaptureAdb(
+                    serial,
+                    12000,
+                    "shell",
+                    $"am start -W -a android.intent.action.VIEW -d '{DuolingoPremiumDeeplink}' {DuolingoPackage}").Trim();
+            }
+
+            if (launchOut.Contains("Error:", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException(
+                    $"Không mở được màn mua Duolingo ({launchOut}). Hãy mở app Duolingo tới màn chào mừng/đăng nhập rồi thử lại.");
+            }
+
+            return "🦉 Đã bỏ qua bài chào mừng và mở thẳng màn mua hàng Duolingo.";
+        }
     }
 }

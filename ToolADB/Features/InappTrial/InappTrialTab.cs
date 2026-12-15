@@ -48,6 +48,9 @@ namespace ToolAdb.Features.InappTrial
             AddAction("Bỏ trial", InappTrialAction.DuolingoNoTrial, Emerald, "duolingo.png",
                 "Duolingo: Bỏ trial",
                 "Thao tác sẽ sửa cache Google Play Billing (có sao lưu) để bảng giá Duolingo bỏ offer trial, mua thẳng.");
+            AddAction("Vào mua ngay", InappTrialAction.DuolingoSkipOnboarding, Emerald, "duolingo.png",
+                "Duolingo: Bỏ qua bài chào mừng, mở thẳng màn mua hàng",
+                "Thao tác sẽ giữ phiên Duolingo đang mở và gọi deeplink vào thẳng màn mua gói (PlusPurchaseFlowActivity), bỏ qua bài chào mừng/khởi động.");
             AddAction("Bỏ trial", InappTrialAction.ZoomNoTrial, Blue, "zoom.png",
                 "Zoom: Bỏ trial",
                 "Thao tác sẽ sửa cache Google Play Billing (có sao lưu) để Zoom bỏ offer trial/winback, giữ gói gốc mua thẳng.");
@@ -81,6 +84,9 @@ namespace ToolAdb.Features.InappTrial
             AddAction("Năm -50% OFF", InappTrialAction.PraktikaAnnual50Off, Violet, "praktika.png",
                 "Praktika: Mở thẳng ưu đãi Năm -50% OFF (999.50 TRY / ₱999.50 / ₹1,499.50)",
                 "Thao tác sẽ đóng paywall mặc định (nếu đang mở) rồi gọi deeplink chính thức để bật màn ưu đãi Năm -50% OFF (50_off_annual, VD 999.50 TRY / ₱999.50 / ₹1,499.50) trên Praktika.");
+            AddAction("Skip Trial", InappTrialAction.DeezerNoTrial, Fuchsia, "deezer.png",
+                "Deezer: Skip Trial (bỏ 1 tháng dùng thử, mua thẳng Base Plan)",
+                "Thao tác sẽ ghim base_plan=p1m / base_plan=p1y vào deeplink thanh toán trong cache.db của Deezer (và lọc bỏ freetrial nếu đã cache trên Play Store) rồi mở lại app để mua thẳng không qua trial.");
 
             var scanButton = TabUi.ActionButton("Quét offer", Slate, ButtonWidth, TabUi.LoadAppIcon("googleplay.png"), ButtonHeight);
             _toolTip.SetToolTip(scanButton, "Google Play: Quét mọi offer");
