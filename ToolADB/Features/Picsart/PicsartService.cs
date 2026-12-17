@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using ToolAdb.Features.InappTrial;
 using ToolAdb.Infrastructure;
 
@@ -245,8 +246,16 @@ namespace ToolAdb.Features.Picsart
             string launchCmd = directSubscribe
                 ? DirectSubscribeDeepLinkCmd(targetSku, preferredOfferId)
                 : "monkey -p com.picsart.studio -c android.intent.category.LAUNCHER 1";
-            CaptureAdb(serial, 8000, "shell", launchCmd);
-            Thread.Sleep(directSubscribe ? 5500 : 4500);
+            if (directSubscribe)
+            {
+                WarmLaunchPicsart(serial);
+                TryLaunchAndAwaitPlaySheet(serial, launchCmd);
+            }
+            else
+            {
+                CaptureAdb(serial, 8000, "shell", launchCmd);
+                Thread.Sleep(4500);
+            }
 
             if (needPin && !pinned)
             {
@@ -255,8 +264,16 @@ namespace ToolAdb.Features.Picsart
                     : billing.PinSingleOfferForSkuIfCached(serial, Package, targetSku, preferredOfferId);
                 if (pinned)
                 {
-                    CaptureAdb(serial, 8000, "shell", launchCmd);
-                    Thread.Sleep(3500);
+                    if (directSubscribe)
+                    {
+                        WarmLaunchPicsart(serial);
+                        TryLaunchAndAwaitPlaySheet(serial, launchCmd);
+                    }
+                    else
+                    {
+                        CaptureAdb(serial, 8000, "shell", launchCmd);
+                        Thread.Sleep(3500);
+                    }
                 }
             }
 
@@ -275,12 +292,83 @@ namespace ToolAdb.Features.Picsart
                 GetCleanSubscriptionCacheSnippet(newDeviceId) +
                 BuildPatchMonthlySnippet(ProMonthlyBaseSku) +
                 "sed -i 's/\"content_id\":\"plus_tab_default\"}/\"content_id\":\"pro_tab_default\"}/g' /data/data/com.picsart.studio/files/settings.json 2>/dev/null; " +
-                FixPermissionsSnippet +
-                DirectSubscribeDeepLinkCmd(preset.Sku, preset.OfferId));
-            Thread.Sleep(5500);
+                FixPermissionsSnippet);
+            WarmLaunchPicsart(serial);
+            TryLaunchAndAwaitPlaySheet(serial, DirectSubscribeDeepLinkCmd(preset.Sku, preset.OfferId));
 
             string offerPart = string.IsNullOrEmpty(preset.OfferId) ? "" : $" [offer: {preset.OfferId}]";
             return $"🚀 Đã xóa token cũ & mở test {preset.Label} ({preset.Sku}{offerPart})!" + TaintWarning(serial);
+        }
+
+        private void WarmLaunchPicsart(string serial)
+        {
+            CaptureAdb(serial, 8000, "shell", $"monkey -p {Package} -c android.intent.category.LAUNCHER 1");
+            for (int i = 0; i < 10; i++)
+            {
+                Thread.Sleep(400);
+                string windows = CaptureAdb(serial, 5000, "shell", "dumpsys window windows | grep 'Window #' || true");
+                if (windows.Contains($"{Package}/", StringComparison.Ordinal))
+                    break;
+            }
+            // Chờ MainActivity khởi tạo settings và kết nối BillingClient trước khi bắn deeplink direct=true.
+            Thread.Sleep(1200);
+            string afterWarm = CaptureAdb(serial, 5000, "shell", "dumpsys window windows | grep 'Window #' || true");
+            if (afterWarm.Contains("com.picsart.subscription.SubscriptionOfferActivity", StringComparison.Ordinal)
+                && TryDismissSubscriptionOfferActivity(serial))
+            {
+                Thread.Sleep(400);
+            }
+        }
+
+        private void TryLaunchAndAwaitPlaySheet(string serial, string launchCmd)
+        {
+            CaptureAdb(serial, 8000, "shell", launchCmd);
+            for (int attempt = 0; attempt < 14; attempt++)
+            {
+                Thread.Sleep(500);
+                string windows = CaptureAdb(serial, 5000, "shell", "dumpsys window windows | grep 'Window #' || true");
+                if (windows.Contains("com.picsart.subscription.SubscriptionOfferActivity", StringComparison.Ordinal))
+                {
+                    if (TryDismissSubscriptionOfferActivity(serial))
+                        Thread.Sleep(400);
+                    continue;
+                }
+                if (windows.Contains("com.android.vending/com.google.android.finsky.billing.", StringComparison.Ordinal))
+                    return;
+
+                bool inSubscribeFlow = windows.Contains("ShopSubscribeActivity", StringComparison.Ordinal)
+                    || windows.Contains("ProxyBillingActivity", StringComparison.Ordinal);
+                if (attempt == 6 && !inSubscribeFlow)
+                    CaptureAdb(serial, 8000, "shell", launchCmd);
+            }
+        }
+
+        private bool TryDismissSubscriptionOfferActivity(string serial)
+        {
+            string xml = CaptureAdb(serial, 8000, "shell",
+                "uiautomator dump /data/local/tmp/pa_offer_ui.xml >/dev/null 2>&1 && cat /data/local/tmp/pa_offer_ui.xml; rm -f /data/local/tmp/pa_offer_ui.xml");
+            int xmlStart = xml.IndexOf('<');
+            if (xmlStart < 0) return false;
+
+            try
+            {
+                var doc = XDocument.Parse(xml.Substring(xmlStart));
+                var closeNode = doc.Descendants("node")
+                    .FirstOrDefault(n => string.Equals((string)n.Attribute("content-desc"), "subscription_close", StringComparison.Ordinal));
+                string bounds = (string)closeNode?.Attribute("bounds");
+                if (string.IsNullOrEmpty(bounds)) return false;
+
+                MatchCollection nums = Regex.Matches(bounds, @"\d+");
+                if (nums.Count < 4) return false;
+                int x = (int.Parse(nums[0].Value) + int.Parse(nums[2].Value)) / 2;
+                int y = (int.Parse(nums[1].Value) + int.Parse(nums[3].Value)) / 2;
+                CaptureAdb(serial, 5000, "shell", $"input tap {x} {y}");
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private string TaintWarning(string serial)

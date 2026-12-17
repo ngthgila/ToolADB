@@ -502,10 +502,12 @@ namespace ToolAdb.Features.InappTrial
                     throw new FileNotFoundException("Thiết bị không có sqlite3.");
                 }
 
+                bool deferForceStop = !relaunchApp && !throwIfNotFound;
                 string stopCmd = packageFilter == "*"
                     ? "am force-stop com.android.vending"
                     : $"am force-stop {packageFilter}; am force-stop com.android.vending";
-                CaptureAdb(serial, 8000, "shell", stopCmd);
+                if (!deferForceStop)
+                    CaptureAdb(serial, 8000, "shell", stopCmd);
 
                 string whereClause = packageFilter == "*"
                     ? "cache_key LIKE '%callingPackageName=%' AND cache_key LIKE '%skuType=subs%'"
@@ -516,7 +518,7 @@ namespace ToolAdb.Features.InappTrial
                 string querySql =
                     ".bail on\n" +
                     ".timeout 10000\n" +
-                    "PRAGMA wal_checkpoint(TRUNCATE);\n" +
+                    (deferForceStop ? "" : "PRAGMA wal_checkpoint(TRUNCATE);\n") +
                     "SELECT hex(cache_key) || '|' || hex(cache_data) || '|' || ifnull(space_occupied_in_bytes, 0) FROM cache_table WHERE " + whereClause + ";\n";
                 File.WriteAllText(localQuerySql, querySql, new UTF8Encoding(false));
                 CaptureAdb(serial, 10000, "push", localQuerySql, remoteQuerySql);
@@ -524,6 +526,7 @@ namespace ToolAdb.Features.InappTrial
 
                 Directory.CreateDirectory(snapshotDir);
                 Dictionary<string, string> snapshots = new();
+                bool snapshotsDirty = false;
                 if (File.Exists(snapshotFile))
                 {
                     try
@@ -541,6 +544,7 @@ namespace ToolAdb.Features.InappTrial
 
                 int totalRows = 0;
                 int updatedRows = 0;
+                int dbPatchRows = 0;
                 var noteCounts = new Dictionary<string, int>(StringComparer.Ordinal);
 
                 foreach (string line in rawRows.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
@@ -581,7 +585,10 @@ namespace ToolAdb.Features.InappTrial
                         && curOffers.Count >= snapOfferCount
                         && HasUnseenOfferId(existingSnapOffers, curOffers);
                     if (snapOfferCount == 0 || curOffers.Count > snapOfferCount || hasNewOfferInFullList)
+                    {
                         snapshots[keyHex] = currentDataHex;
+                        snapshotsDirty = true;
+                    }
 
                     byte[] sourceBlob = snapshots.TryGetValue(keyHex, out string snapHex) ? HexToBytes(snapHex) : currentBlob;
                     if (!TryExtractProductJsonFromBlob(sourceBlob, out string srcJson))
@@ -611,9 +618,13 @@ namespace ToolAdb.Features.InappTrial
                         : keyLen + newBlob.Length + 24;
 
                     // Giữ nguyên expiration_timestamp vì Play 54.x phát hiện sửa TTL và fetch đè lại ngay từ server.
-                    patchSql.AppendFormat(
-                        "UPDATE cache_table SET cache_data=X'{0}', space_occupied_in_bytes={1} WHERE cache_key=CAST(X'{2}' AS TEXT);\n",
-                        newDataHex, newSpace, keyHex);
+                    if (!string.Equals(currentDataHex, newDataHex, StringComparison.OrdinalIgnoreCase))
+                    {
+                        patchSql.AppendFormat(
+                            "UPDATE cache_table SET cache_data=X'{0}', space_occupied_in_bytes={1} WHERE cache_key=CAST(X'{2}' AS TEXT);\n",
+                            newDataHex, newSpace, keyHex);
+                        dbPatchRows++;
+                    }
                     updatedRows++;
                 }
 
@@ -631,14 +642,22 @@ namespace ToolAdb.Features.InappTrial
                 if (string.IsNullOrEmpty(summary))
                     return null;
 
-                File.WriteAllText(snapshotFile, JsonSerializer.Serialize(snapshots), new UTF8Encoding(false));
-                File.WriteAllText(localPatchSql, patchSql.ToString(), new UTF8Encoding(false));
-                CaptureAdb(serial, 10000, "push", localPatchSql, remotePatchSql);
-                string patchOut = CaptureAdb(serial, 20000, "shell",
-                    $"sqlite3 {playDb} < {remotePatchSql}; rm -f {remotePatchSql}; VUID=$(stat -c '%u' /data/data/com.android.vending); chown $VUID:$VUID {playDb}* 2>/dev/null; restorecon {playDb}* 2>/dev/null");
-                Match touchedMatch = Regex.Match(patchOut ?? string.Empty, @"TOUCHED_ROWS=(\d+)");
-                if (!touchedMatch.Success || Convert.ToInt32(touchedMatch.Groups[1].Value) == 0)
-                    throw new InvalidDataException("SQLite không cập nhật được dòng nào trong sku_details.db (" + (patchOut ?? string.Empty).Trim() + ").");
+                if (snapshotsDirty || dbPatchRows > 0)
+                    File.WriteAllText(snapshotFile, JsonSerializer.Serialize(snapshots), new UTF8Encoding(false));
+
+                if (dbPatchRows > 0)
+                {
+                    if (deferForceStop)
+                        CaptureAdb(serial, 8000, "shell", stopCmd);
+
+                    File.WriteAllText(localPatchSql, patchSql.ToString(), new UTF8Encoding(false));
+                    CaptureAdb(serial, 10000, "push", localPatchSql, remotePatchSql);
+                    string patchOut = CaptureAdb(serial, 20000, "shell",
+                        $"sqlite3 {playDb} < {remotePatchSql}; rm -f {remotePatchSql}; VUID=$(stat -c '%u' /data/data/com.android.vending); chown $VUID:$VUID {playDb}* 2>/dev/null; restorecon {playDb}* 2>/dev/null");
+                    Match touchedMatch = Regex.Match(patchOut ?? string.Empty, @"TOUCHED_ROWS=(\d+)");
+                    if (!touchedMatch.Success || Convert.ToInt32(touchedMatch.Groups[1].Value) == 0)
+                        throw new InvalidDataException("SQLite không cập nhật được dòng nào trong sku_details.db (" + (patchOut ?? string.Empty).Trim() + ").");
+                }
 
                 if (relaunchApp && packageFilter != "*")
                     CaptureAdb(serial, 8000, "shell", $"monkey -p {packageFilter} -c android.intent.category.LAUNCHER 1");
