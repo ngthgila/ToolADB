@@ -151,13 +151,27 @@ namespace ToolAdb.Features.InappTrial
 
         private const string ChessPackage = "com.chess";
         private const string ChessDiscount50Suffix = "discount50percent";
+        private const string ChessMembershipDeepLink = "https://www.chess.com/membership";
 
         /// <summary>
-        /// Ghim duy nhất offer '*discount50percent' (loại bỏ trial, ưu đãi khác và base plan) cho Chess.com
-        /// để e.a() rơi xuống phần tử đầu danh sách và CheckoutActivity/BillingLauncher mở Play ở giá -50%.
+        /// Đảm bảo cache Google Play của Chess.com còn hạn (không bị hết hạn TTL 2h khiến Play tự fetch đè lại),
+        /// ghim duy nhất offer '*discount50percent' (loại bỏ trial, ưu đãi khác và base plan),
+        /// rồi warm-launch app và mở thẳng trang nâng cấp (PaywallActivity) ở giá -50%.
         /// </summary>
         private string PatchChess50Off(string serial)
         {
+            long nowMs = GetDeviceEpochMs(serial);
+            long minFreshExpMs = nowMs > 0 ? nowMs + 15_000 : 0;
+            bool fetchedFresh = false;
+
+            if (!HasFreshChess50Cache(serial, minFreshExpMs))
+            {
+                fetchedFresh = FetchFreshChessCache(serial, minFreshExpMs);
+                if (!fetchedFresh)
+                    throw new InvalidDataException(
+                        $"Không tải được offer '*{ChessDiscount50Suffix}' vào cache Google Play của Chess.com. Hãy kiểm tra mạng/Play Store trên máy rồi thử lại.");
+            }
+
             string result = RunOfferTransform(
                 serial,
                 ChessPackage,
@@ -175,16 +189,76 @@ namespace ToolAdb.Features.InappTrial
                     return (null, null);
                 },
                 (updatedRows, totalRows, counts) => counts.GetValueOrDefault("chess_discount50") > 0
-                    ? $"♟ Chess.com Giảm 50% ({updatedRows}/{totalRows} SKU): đã ghim offer '*{ChessDiscount50Suffix}' (bỏ trial & base plan) và khởi động lại app."
+                    ? $"♟ Chess.com Giảm 50% ({updatedRows}/{totalRows} SKU): đã ghim offer '*{ChessDiscount50Suffix}' (bỏ trial & base plan){(fetchedFresh ? ", làm mới cache hết hạn" : "")} và mở thẳng trang nâng cấp."
                     : null,
-                relaunchApp: true,
-                throwIfNotFound: true);
+                relaunchApp: false,
+                throwIfNotFound: true,
+                minExpirationMs: minFreshExpMs);
 
             if (string.IsNullOrEmpty(result))
                 throw new InvalidDataException(
-                    $"Không tìm thấy offer '*{ChessDiscount50Suffix}' trong cache Google Play của Chess.com. Hãy mở màn hình nâng cấp Chess.com một lần rồi thử lại.");
+                    $"Không tìm thấy offer '*{ChessDiscount50Suffix}' trong cache Google Play còn hạn của Chess.com. Hãy mở màn hình nâng cấp Chess.com một lần rồi thử lại.");
 
+            WarmOpenChessPaywall(serial);
             return result;
+        }
+
+        private long GetDeviceEpochMs(string serial)
+        {
+            string raw = CaptureAdb(serial, 5000, "shell", "date +%s%3N 2>/dev/null || date +%s").Trim();
+            if (!long.TryParse(raw, out long val))
+                return 0;
+            return val < 1_000_000_000_000L ? val * 1000L : val;
+        }
+
+        private bool HasFreshChess50Cache(string serial, long minFreshExpMs)
+        {
+            string expCond = minFreshExpMs > 0 ? $" AND expiration_timestamp > {minFreshExpMs}" : "";
+            string countOut = CaptureAdb(serial, 8000, "shell",
+                $"if [ -f {PlayBillingDb} ] && command -v sqlite3 >/dev/null 2>&1; then " +
+                $"sqlite3 {PlayBillingDb} \"SELECT count(*) FROM cache_table WHERE cache_key LIKE '%callingPackageName={ChessPackage}#%' AND cache_key LIKE '%skuType=subs%'{expCond} AND instr(cache_data, '{ChessDiscount50Suffix}') > 0;\"; fi").Trim();
+            return int.TryParse(countOut.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).LastOrDefault(), out int cnt) && cnt > 0;
+        }
+
+        private bool FetchFreshChessCache(string serial, long minFreshExpMs)
+        {
+            string expDelete = minFreshExpMs > 0 ? $" AND expiration_timestamp <= {minFreshExpMs}" : "";
+            CaptureAdb(serial, 10000, "shell",
+                $"am force-stop {ChessPackage}; am force-stop com.android.vending; " +
+                $"if [ -f {PlayBillingDb} ] && command -v sqlite3 >/dev/null 2>&1; then " +
+                $"sqlite3 {PlayBillingDb} \"PRAGMA wal_checkpoint(TRUNCATE); DELETE FROM cache_table WHERE cache_key LIKE '%callingPackageName={ChessPackage}#%' AND cache_key LIKE '%skuType=subs%'{expDelete}; PRAGMA wal_checkpoint(TRUNCATE);\"; " +
+                $"VUID=$(stat -c '%u' /data/data/com.android.vending); chown $VUID:$VUID {PlayBillingDb}* 2>/dev/null; restorecon {PlayBillingDb}* 2>/dev/null; fi");
+
+            WarmOpenChessPaywall(serial);
+            for (int i = 0; i < 12; i++)
+            {
+                if (HasFreshChess50Cache(serial, minFreshExpMs))
+                    return true;
+                Thread.Sleep(600);
+            }
+            return false;
+        }
+
+        private void WarmOpenChessPaywall(string serial)
+        {
+            CaptureAdb(serial, 8000, "shell", $"monkey -p {ChessPackage} -c android.intent.category.LAUNCHER 1");
+            for (int i = 0; i < 10; i++)
+            {
+                Thread.Sleep(400);
+                string windows = CaptureAdb(serial, 5000, "shell", "dumpsys window windows | grep 'Window #' || true");
+                if (windows.Contains($"{ChessPackage}/", StringComparison.Ordinal))
+                    break;
+            }
+            Thread.Sleep(1500);
+            CaptureAdb(serial, 8000, "shell",
+                $"am start -a android.intent.action.VIEW -d '{ChessMembershipDeepLink}' {ChessPackage}");
+            for (int i = 0; i < 8; i++)
+            {
+                Thread.Sleep(500);
+                string windows = CaptureAdb(serial, 5000, "shell", "dumpsys window windows | grep 'Window #' || true");
+                if (windows.Contains("PaywallActivity", StringComparison.Ordinal))
+                    break;
+            }
         }
     }
 }

@@ -466,7 +466,8 @@ namespace ToolAdb.Features.InappTrial
             Func<int, int, Dictionary<string, int>, string> formatSummary,
             string skuIdFilter = null,
             bool relaunchApp = true,
-            bool throwIfNotFound = true)
+            bool throwIfNotFound = true,
+            long minExpirationMs = 0)
         {
             if (packageFilter != "*" && !IsValidPackageName(packageFilter))
                 throw new ArgumentException("Tên package không hợp lệ.", nameof(packageFilter));
@@ -514,6 +515,8 @@ namespace ToolAdb.Features.InappTrial
                     : $"cache_key LIKE '%callingPackageName={packageFilter}#%' AND cache_key LIKE '%skuType=subs%'";
                 if (!string.IsNullOrEmpty(skuIdFilter))
                     whereClause += $" AND cache_key LIKE '%skuId={skuIdFilter}#%'";
+                if (minExpirationMs > 0)
+                    whereClause += $" AND expiration_timestamp > {minExpirationMs}";
 
                 string querySql =
                     ".bail on\n" +
@@ -682,7 +685,8 @@ namespace ToolAdb.Features.InappTrial
                 if (node is not JsonObject obj) continue;
                 string bp = obj["basePlanId"]?.GetValue<string>() ?? string.Empty;
                 string oid = obj["offerId"]?.GetValue<string>() ?? string.Empty;
-                snapIds.Add(bp + "|" + oid);
+                string tok = obj["offerIdToken"]?.GetValue<string>() ?? string.Empty;
+                snapIds.Add($"{bp}|{oid}|{tok}");
             }
 
             foreach (JsonNode node in curOffers)
@@ -690,7 +694,8 @@ namespace ToolAdb.Features.InappTrial
                 if (node is not JsonObject obj) continue;
                 string bp = obj["basePlanId"]?.GetValue<string>() ?? string.Empty;
                 string oid = obj["offerId"]?.GetValue<string>() ?? string.Empty;
-                if (!snapIds.Contains(bp + "|" + oid))
+                string tok = obj["offerIdToken"]?.GetValue<string>() ?? string.Empty;
+                if (!snapIds.Contains($"{bp}|{oid}|{tok}"))
                     return true;
             }
             return false;
