@@ -674,6 +674,38 @@ namespace ToolAdb.Features.InappTrial
             }
         }
 
+        private long GetDeviceEpochMs(string serial)
+        {
+            // Android toybox/toolbox date không hỗ trợ %3N (sẽ in literal "3N" làm TryParse fail),
+            // nên dùng POSIX date +%s rồi quy đổi mili-giây.
+            string raw = CaptureAdb(serial, 5000, "shell", "date +%s 2>/dev/null").Trim();
+            if (long.TryParse(raw, out long sec) && sec > 1_000_000_000L)
+                return sec * 1000L;
+            return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        }
+
+        private bool HasFreshSubsCache(string serial, string packageName, long minFreshExpMs, string requiredSubstring = null)
+        {
+            string expCond = minFreshExpMs > 0 ? $" AND expiration_timestamp > {minFreshExpMs}" : "";
+            string subCond = string.IsNullOrEmpty(requiredSubstring)
+                ? ""
+                : $" AND instr(cache_data, '{requiredSubstring}') > 0";
+            string countOut = CaptureAdb(serial, 8000, "shell",
+                $"if [ -f {PlayBillingDb} ] && command -v sqlite3 >/dev/null 2>&1; then " +
+                $"sqlite3 {PlayBillingDb} \"SELECT count(*) FROM cache_table WHERE cache_key LIKE '%callingPackageName={packageName}#%' AND cache_key LIKE '%skuType=subs%'{expCond}{subCond};\"; fi").Trim();
+            return int.TryParse(countOut.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).LastOrDefault(), out int cnt) && cnt > 0;
+        }
+
+        private void ClearExpiredSubsCache(string serial, string packageName, long minFreshExpMs)
+        {
+            string expDelete = minFreshExpMs > 0 ? $" AND expiration_timestamp <= {minFreshExpMs}" : "";
+            CaptureAdb(serial, 10000, "shell",
+                $"am force-stop {packageName}; am force-stop com.android.vending; " +
+                $"if [ -f {PlayBillingDb} ] && command -v sqlite3 >/dev/null 2>&1; then " +
+                $"sqlite3 {PlayBillingDb} \"PRAGMA wal_checkpoint(TRUNCATE); DELETE FROM cache_table WHERE cache_key LIKE '%callingPackageName={packageName}#%' AND cache_key LIKE '%skuType=subs%'{expDelete}; PRAGMA wal_checkpoint(TRUNCATE);\"; " +
+                $"VUID=$(stat -c '%u' /data/data/com.android.vending); chown $VUID:$VUID {PlayBillingDb}* 2>/dev/null; restorecon {PlayBillingDb}* 2>/dev/null; fi");
+        }
+
         private static bool HasUnseenOfferId(JsonArray existingSnapOffers, JsonArray curOffers)
         {
             if (existingSnapOffers == null || curOffers == null)

@@ -16,11 +16,35 @@ namespace ToolAdb.Features.InappTrial
             "business-monthly-ghc-2026-3m50p"
         };
 
+        private const string CanvaPackage = "com.canva.editor";
+
         /// <summary>
         /// Bật ưu đãi Canva giảm 50% (3 tháng) cho cả Pro và Business trong cache Google Play Billing.
         /// </summary>
         private string PatchCanva50Off(string serial)
         {
+            long nowMs = GetDeviceEpochMs(serial);
+            long minFreshExpMs = nowMs > 0 ? nowMs + 15_000 : 0;
+
+            if (!HasFreshSubsCache(serial, CanvaPackage, minFreshExpMs))
+            {
+                ClearExpiredSubsCache(serial, CanvaPackage, minFreshExpMs);
+                CaptureAdb(serial, 8000, "shell", $"monkey -p {CanvaPackage} -c android.intent.category.LAUNCHER 1");
+                bool loaded = false;
+                for (int i = 0; i < 15; i++)
+                {
+                    Thread.Sleep(600);
+                    if (HasFreshSubsCache(serial, CanvaPackage, minFreshExpMs))
+                    {
+                        Thread.Sleep(600);
+                        loaded = true;
+                        break;
+                    }
+                }
+                if (!loaded)
+                    throw new InvalidDataException("Cache Billing của Canva chưa có hoặc đã hết hạn TTL 2h (đã dọn sạch & mở lại app). Hãy vào Canva bấm 'Try it free' / 'Upgrade' một lần rồi chạy lại.");
+            }
+
             // Trên tài khoản mới chưa dùng trial, nếu còn freetrial hoặc base plan (offerTags: []) thì Canva ưu tiên chúng
             // thay vì offer giảm 50% (tag "pub"). Dùng RunOfferTransform (có snapshot + Play 54.x protobuf) để:
             // - Ở Pro/Business Monthly: chỉ giữ DUY NHẤT offer giảm 50% mục tiêu với offerTags=["pub"].
@@ -28,7 +52,7 @@ namespace ToolAdb.Features.InappTrial
             var seenOffers = new List<string>();
             return RunOfferTransform(
                 serial,
-                "com.canva.editor",
+                CanvaPackage,
                 (srcProduct, srcOffers) =>
                 {
                     string productId = srcProduct["productId"]?.GetValue<string>() ?? string.Empty;
@@ -68,7 +92,8 @@ namespace ToolAdb.Features.InappTrial
                             ? "trả 1 lần 3 tháng"
                             : "3 tháng";
                     return $"🎨 Đã bật ưu đãi Canva 50% ({modeLabel}): {hits50} SKU giảm 50%, cập nhật {updatedRows}/{totalRows} SKU. Vào Canva bấm 'Upgrade your plan' để nhận ưu đãi.";
-                });
+                },
+                minExpirationMs: minFreshExpMs);
         }
 
         private static JsonObject FindFallback50OffMonthlyOffer(string productId, JsonArray srcOffers)
