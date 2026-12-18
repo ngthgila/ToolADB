@@ -60,6 +60,9 @@ namespace ToolAdb.Features.InappTrial
             AddAction("Giảm 50% (3T)", InappTrialAction.Canva50Off3Months, Violet, "canva.png",
                 "Canva: Giảm 50% Pro 1T & Business (3 tháng đầu)",
                 "Thao tác sẽ sửa cache Google Play Billing (có sao lưu) để bật ưu đãi Canva Pro 1 tháng & Business giảm 50% (3 tháng đầu, sau đó mở app -> Upgrade your plan).");
+            AddAction("Giảm 50% (1 Năm)", InappTrialAction.Canva50Off1Year, Fuchsia, "canva.png",
+                "Canva: Giảm 50% Pro 1 Năm & 12 Tháng (student-50-off-1y)",
+                "Thao tác sẽ sửa cache Google Play Billing (có sao lưu) để ghim ưu đãi Canva Pro giảm 50% năm đầu / 12 tháng đầu (kèm pha 14 ngày trial trên server; sau đó mở app -> Claim offer).");
             AddAction("Năm 149 TRY", InappTrialAction.CamScanner149Try, Slate, "camscanner.png",
                 "CamScanner: Gói năm 149 TRY (bỏ trial - trả tiền luôn)",
                 "Thao tác sẽ ghim offer 'firstyeardiscount' (TRY 149.00/năm, bỏ trial - trả tiền luôn) cho CamScanner và khởi động lại app.");
