@@ -90,6 +90,9 @@ namespace ToolAdb.Features.InappTrial
             AddAction("Skip Trial", InappTrialAction.DeezerNoTrial, Fuchsia, "deezer.png",
                 "Deezer: Skip Trial (bỏ 1 tháng dùng thử, mua thẳng Base Plan)",
                 "Thao tác sẽ ghim base_plan=p1m / base_plan=p1y vào deeplink thanh toán trong cache.db của Deezer (và lọc bỏ freetrial nếu đã cache trên Play Store) rồi mở lại app để mua thẳng không qua trial.");
+            AddAction("Giảm 75%", InappTrialAction.Tinder75Off, System.Drawing.Color.FromArgb(244, 63, 94), "tinder.png",
+                "Tinder: Giảm 75% (dự phòng 50%) Gold & Platinum 1 Tuần / 1 Tháng",
+                "Thao tác sẽ sửa cache Google Play Billing (có sao lưu) để ghim offer giảm 75% (dự phòng 50%) cho Tinder Gold & Platinum 1 Tuần / 1 Tháng rồi mở lại Tinder. Vào bảng Gold/Platinum → bấm Continue để xem giá giảm trên Google Play.");
 
             var scanButton = TabUi.ActionButton("Quét offer", Slate, ButtonWidth, TabUi.LoadAppIcon("googleplay.png"), ButtonHeight);
             _toolTip.SetToolTip(scanButton, "Google Play: Quét mọi offer");

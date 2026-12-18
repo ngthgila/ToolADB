@@ -21,7 +21,8 @@ namespace ToolAdb.Features.InappTrial
         BandLabProAnnual,
         EvotoAnnualNoTrial,
         PraktikaAnnual50Off,
-        DeezerNoTrial
+        DeezerNoTrial,
+        Tinder75Off
         // Thêm app mới: bổ sung giá trị tại đây, viết InappTrialService.<App>.cs
         // và khai báo nút trong InappTrialTab.
     }
@@ -56,6 +57,7 @@ namespace ToolAdb.Features.InappTrial
                 InappTrialAction.EvotoAnnualNoTrial => PatchEvotoAnnualNoTrial(serial),
                 InappTrialAction.PraktikaAnnual50Off => PatchPraktikaAnnual50Off(serial),
                 InappTrialAction.DeezerNoTrial => PatchDeezerNoTrial(serial),
+                InappTrialAction.Tinder75Off => PatchTinder75Off(serial),
                 _ => throw new ArgumentOutOfRangeException(nameof(action))
             };
         }
