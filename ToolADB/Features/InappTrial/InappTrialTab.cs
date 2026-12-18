@@ -89,7 +89,7 @@ namespace ToolAdb.Features.InappTrial
                 "Thao tác sẽ đóng paywall mặc định (nếu đang mở) rồi gọi deeplink chính thức để bật màn ưu đãi Năm -50% OFF (50_off_annual, VD 999.50 TRY / ₱999.50 / ₹1,499.50) trên Praktika.");
             AddAction("Skip Trial", InappTrialAction.DeezerNoTrial, Fuchsia, "deezer.png",
                 "Deezer: Skip Trial (bỏ 1 tháng dùng thử, mua thẳng Base Plan)",
-                "Thao tác sẽ ghim base_plan=p1m / base_plan=p1y vào deeplink thanh toán trong cache.db của Deezer (và lọc bỏ freetrial nếu đã cache trên Play Store) rồi mở lại app để mua thẳng không qua trial.");
+                "Thao tác sẽ lọc bỏ freetrial trong cache Google Play Billing của Deezer (và gắn base_plan=p1m/p1y trong cache.db nếu có) rồi mở lại app. Trên Deezer mới dùng WebView, hãy chọn gói → bấm 'Try for free' 1 lần rồi bấm Skip Trial.");
             AddAction("Giảm 75%", InappTrialAction.Tinder75Off, System.Drawing.Color.FromArgb(244, 63, 94), "tinder.png",
                 "Tinder: Giảm 75% (dự phòng 50%) Gold & Platinum 1 Tuần / 1 Tháng",
                 "Thao tác sẽ sửa cache Google Play Billing (có sao lưu) để ghim offer giảm 75% (dự phòng 50%) cho Tinder Gold & Platinum 1 Tuần / 1 Tháng rồi mở lại Tinder. Vào bảng Gold/Platinum → bấm Continue để xem giá giảm trên Google Play.");

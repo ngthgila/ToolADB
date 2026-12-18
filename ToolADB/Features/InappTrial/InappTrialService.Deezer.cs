@@ -15,11 +15,87 @@ namespace ToolAdb.Features.InappTrial
 
         /// <summary>
         /// Ép Deezer bỏ qua offer 1-month free trial:
-        /// 1. Gắn base_plan=p1m / base_plan=p1y vào các URL deezer://www.deezer.com/payment_inapp/... trong cache.db
-        ///    (IlIIllllIlIllIll sẽ chọn pricingPhases.size() == 1 tức Base Plan thuần).
-        /// 2. Nếu Play Store sku_details.db đã cache SKU Deezer, lọc bỏ luôn freetrial để giữ Base Plan.
+        /// 1. Nếu cache.db còn lưu dynamic page có deezer://.../payment_inapp/... (bản Deezer cũ), gắn base_plan=p1m / p1y.
+        /// 2. Trên Deezer mới (WebView premium_tab_v3 không còn lưu JSON trong cache.db và deeplink không truyền base_plan),
+        ///    Deezer chọn offer đầu tiên trong ProductDetails không gắn tag "ignore-offer". Lọc sku_details.db Play Store
+        ///    để chỉ giữ Base Plan (bỏ freetrial) là Google Play thu tiền thẳng dù WebView vẫn hiện "Try for free".
         /// </summary>
         private string PatchDeezerNoTrial(string serial)
+        {
+            string preflight = CaptureAdb(serial, 8000, "shell",
+                $"pm path {DeezerPackage}; command -v sqlite3; test -f {DeezerCacheDb} && echo DZ_DB_OK");
+            if (!preflight.Contains("package:", StringComparison.Ordinal))
+                throw new FileNotFoundException($"Chưa cài ứng dụng {DeezerPackage} trên thiết bị.");
+            if (!preflight.Contains("sqlite3", StringComparison.Ordinal))
+                throw new FileNotFoundException("Thiết bị không có sqlite3 để sửa cache Deezer.");
+
+            int patchedLinks = 0;
+            int alreadyPinnedLinks = 0;
+            int updatedCacheRows = 0;
+
+            if (preflight.Contains("DZ_DB_OK", StringComparison.Ordinal))
+            {
+                CaptureAdb(serial, 6000, "shell", $"am force-stop {DeezerPackage}");
+                (patchedLinks, alreadyPinnedLinks, updatedCacheRows) = TryPatchDeezerCacheDbLinks(serial);
+            }
+
+            bool hasCacheLinks = patchedLinks > 0 || alreadyPinnedLinks > 0;
+
+            long nowMs = GetDeviceEpochMs(serial);
+            long minFreshExpMs = nowMs > 0 ? nowMs + 15_000 : 0;
+            bool hasFreshPlay = HasFreshSubsCache(serial, DeezerPackage, minFreshExpMs);
+            if (!hasFreshPlay && HasFreshSubsCache(serial, DeezerPackage, 0))
+                ClearExpiredSubsCache(serial, DeezerPackage, minFreshExpMs);
+
+            if (!hasFreshPlay && !hasCacheLinks)
+            {
+                throw new FileNotFoundException(
+                    "Chưa có dữ liệu gói trong cache Play Billing của Deezer (bản Deezer mới tải paywall qua WebView nên không lưu trong cache.db). " +
+                    "Hãy mở Deezer → chọn gói muốn mua → bấm 'Try for free' để hiện bảng Google Play 1 lần (rồi bấm Back quay lại), sau đó bấm lại Skip Trial.");
+            }
+
+            string playResult = null;
+            if (hasFreshPlay)
+            {
+                playResult = RunOfferTransform(
+                    serial,
+                    DeezerPackage,
+                    (_, srcOffers) =>
+                    {
+                        JsonArray baseOnly = FilterSubscriptionOffers(srcOffers, winbackMode: false, out string note);
+                        bool isNoTrial = (note == "base" || note == "paid_fallback") && baseOnly.Count > 0;
+                        return isNoTrial ? (baseOnly, "base") : (null, null);
+                    },
+                    (playUpdated, _, counts) => counts.GetValueOrDefault("base") > 0 ? $"{playUpdated}" : null,
+                    relaunchApp: false,
+                    throwIfNotFound: !hasCacheLinks,
+                    minExpirationMs: minFreshExpMs);
+            }
+
+            if (!hasCacheLinks && string.IsNullOrEmpty(playResult))
+            {
+                throw new InvalidDataException(
+                    "Không tìm thấy Base Plan (không trial) trong cache Google Play Billing của Deezer. " +
+                    "Hãy thử chọn gói trong Deezer và bấm 'Try for free' 1 lần rồi thử lại.");
+            }
+
+            CaptureAdb(serial, 8000, "shell", $"monkey -p {DeezerPackage} -c android.intent.category.LAUNCHER 1");
+
+            if (!hasCacheLinks)
+            {
+                return $"🎵 Deezer Skip Trial: đã lọc Play Cache về Base Plan ({playResult} SKU, bỏ freetrial) và mở lại app. Nút trong WebView vẫn ghi 'Try for free' nhưng bấm vào Google Play sẽ thu thẳng không trial.";
+            }
+
+            string playNote = !string.IsNullOrEmpty(playResult) ? $", Play Cache: {playResult} SKU" : string.Empty;
+            if (updatedCacheRows == 0)
+            {
+                return $"🎵 Deezer Skip Trial: các gói đã được ghim Base Plan sẵn ({alreadyPinnedLinks} link{playNote}) và đã mở lại app.";
+            }
+
+            return $"🎵 Deezer Skip Trial: đã ghim Base Plan (p1m/p1y) cho {patchedLinks} link trên {updatedCacheRows} cache row{playNote} và mở lại app.";
+        }
+
+        private (int PatchedLinks, int AlreadyPinnedLinks, int UpdatedRows) TryPatchDeezerCacheDbLinks(string serial)
         {
             string safeSerial = Regex.Replace(serial, @"[^A-Za-z0-9._-]", "_");
             string opId = Guid.NewGuid().ToString("N");
@@ -30,20 +106,6 @@ namespace ToolAdb.Features.InappTrial
 
             try
             {
-                string preflight = CaptureAdb(serial, 8000, "shell",
-                    $"pm path {DeezerPackage}; test -f {DeezerCacheDb} && echo DZ_DB_OK; command -v sqlite3");
-                if (!preflight.Contains("package:", StringComparison.Ordinal))
-                    throw new FileNotFoundException($"Chưa cài ứng dụng {DeezerPackage} trên thiết bị.");
-                if (!preflight.Contains("sqlite3", StringComparison.Ordinal))
-                    throw new FileNotFoundException("Thiết bị không có sqlite3 để sửa cache Deezer.");
-                if (!preflight.Contains("DZ_DB_OK", StringComparison.Ordinal))
-                {
-                    throw new FileNotFoundException(
-                        "Chưa có cache.db của Deezer. Hãy mở Deezer tới màn hình Các gói (Our plans) một lần rồi thử lại.");
-                }
-
-                CaptureAdb(serial, 6000, "shell", $"am force-stop {DeezerPackage}");
-
                 string querySql =
                     ".bail on\n" +
                     ".timeout 10000\n" +
@@ -60,7 +122,6 @@ namespace ToolAdb.Features.InappTrial
                 patchSql.AppendLine("PRAGMA wal_checkpoint(TRUNCATE);");
                 patchSql.AppendLine("BEGIN IMMEDIATE;");
 
-                int scannedRows = 0;
                 int updatedRows = 0;
                 int patchedLinks = 0;
                 int alreadyPinnedLinks = 0;
@@ -75,7 +136,6 @@ namespace ToolAdb.Features.InappTrial
                     if (rawBytes.Length == 0)
                         continue;
 
-                    scannedRows++;
                     string jsonText = Encoding.UTF8.GetString(rawBytes);
                     string updatedJson = RewriteDeezerPaywallUrls(
                         jsonText,
@@ -93,13 +153,6 @@ namespace ToolAdb.Features.InappTrial
                         "UPDATE jsons SET JSON=CAST(X'{0}' AS TEXT) WHERE ID={1};\n",
                         newHex, rowId);
                     updatedRows++;
-                }
-
-                if (scannedRows == 0 || (patchedLinks == 0 && alreadyPinnedLinks == 0))
-                {
-                    throw new InvalidDataException(
-                        "Không tìm thấy dữ liệu gói payment_inapp trong cache.db của Deezer. " +
-                        "Hãy mở Deezer tới màn hình Các gói (Our plans) rồi bấm lại.");
                 }
 
                 if (updatedRows > 0)
@@ -124,28 +177,7 @@ namespace ToolAdb.Features.InappTrial
                     }
                 }
 
-                // Bổ sung: nếu Google Play sku_details.db đã cache SKU của Deezer, giữ nguyên Base Plan để chống server refresh đè.
-                string playResult = RunOfferTransform(
-                    serial,
-                    DeezerPackage,
-                    (_, srcOffers) =>
-                    {
-                        JsonArray baseOnly = FilterSubscriptionOffers(srcOffers, winbackMode: false, out string note);
-                        return note == "base" && baseOnly.Count > 0 ? (baseOnly, "base") : (null, null);
-                    },
-                    (playUpdated, _, counts) => counts.GetValueOrDefault("base") > 0 ? $"{playUpdated}" : null,
-                    relaunchApp: false,
-                    throwIfNotFound: false);
-
-                CaptureAdb(serial, 8000, "shell", $"monkey -p {DeezerPackage} -c android.intent.category.LAUNCHER 1");
-
-                string playNote = !string.IsNullOrEmpty(playResult) ? $", Play Cache: {playResult} SKU" : string.Empty;
-                if (updatedRows == 0)
-                {
-                    return $"🎵 Deezer Skip Trial: các gói đã được ghim Base Plan sẵn ({alreadyPinnedLinks} link{playNote}) và đã mở lại app.";
-                }
-
-                return $"🎵 Deezer Skip Trial: đã ghim Base Plan (p1m/p1y) cho {patchedLinks} link trên {updatedRows} cache row{playNote} và mở lại app.";
+                return (patchedLinks, alreadyPinnedLinks, updatedRows);
             }
             finally
             {
