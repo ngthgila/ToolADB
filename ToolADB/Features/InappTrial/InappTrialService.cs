@@ -22,7 +22,10 @@ namespace ToolAdb.Features.InappTrial
         EvotoAnnualNoTrial,
         PraktikaAnnual50Off,
         DeezerNoTrial,
-        Tinder75Off
+        Tinder75Off,
+        DiscordNoTrial,
+        DiscordMonthly40Off,
+        DiscordMonthlyBogo
         // Thêm app mới: bổ sung giá trị tại đây, viết InappTrialService.<App>.cs
         // và khai báo nút trong InappTrialTab.
     }
@@ -58,6 +61,9 @@ namespace ToolAdb.Features.InappTrial
                 InappTrialAction.PraktikaAnnual50Off => PatchPraktikaAnnual50Off(serial),
                 InappTrialAction.DeezerNoTrial => PatchDeezerNoTrial(serial),
                 InappTrialAction.Tinder75Off => PatchTinder75Off(serial),
+                InappTrialAction.DiscordNoTrial => PatchDiscordNoTrial(serial),
+                InappTrialAction.DiscordMonthly40Off => PatchDiscordMonthly40Off(serial),
+                InappTrialAction.DiscordMonthlyBogo => PatchDiscordMonthlyBogo(serial),
                 _ => throw new ArgumentOutOfRangeException(nameof(action))
             };
         }

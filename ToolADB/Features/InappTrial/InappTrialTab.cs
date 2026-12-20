@@ -93,6 +93,15 @@ namespace ToolAdb.Features.InappTrial
             AddAction("Giảm 75%", InappTrialAction.Tinder75Off, System.Drawing.Color.FromArgb(244, 63, 94), "tinder.png",
                 "Tinder: Giảm 75% (dự phòng 50%) Gold & Platinum 1 Tuần / 1 Tháng",
                 "Thao tác sẽ sửa cache Google Play Billing (có sao lưu) để ghim offer giảm 75% (dự phòng 50%) cho Tinder Gold & Platinum 1 Tuần / 1 Tháng rồi mở lại Tinder. Vào bảng Gold/Platinum → bấm Continue để xem giá giảm trên Google Play.");
+            AddAction("Skip Trial", InappTrialAction.DiscordNoTrial, Color.FromArgb(88, 101, 242), "discord.png",
+                "Discord: Skip Trial (bỏ 1 tháng dùng thử, mua thẳng Base Plan)",
+                "Thao tác sẽ giữ nguyên offerId trong cache Play Billing và trỏ token về Base Plan không trial cho Nitro / Nitro Basic rồi mở lại Discord.");
+            AddAction("Nitro Tháng -40%", InappTrialAction.DiscordMonthly40Off, Color.FromArgb(88, 101, 242), "discord.png",
+                "Discord: Nitro Tháng -40% tháng đầu (không trial)",
+                "Thao tác sẽ ghim ưu đãi giảm 40% tháng đầu (likelihood-discount / reengagement-discount, không trial) cho Nitro Tháng (premium_tier_2_monthly) rồi mở lại Discord.");
+            AddAction("Nitro Tháng BOGO 2T", InappTrialAction.DiscordMonthlyBogo, Color.FromArgb(71, 82, 196), "discord.png",
+                "Discord: Nitro Tháng BOGO (2 tháng đầu giá 1 tháng, không trial)",
+                "Thao tác sẽ ghim ưu đãi mua 1 tặng 1 (2 tháng đầu giá 1 tháng, không trial) cho Nitro Tháng (premium_tier_2_monthly) rồi mở lại Discord.");
 
             var scanButton = TabUi.ActionButton("Quét offer", Slate, ButtonWidth, TabUi.LoadAppIcon("googleplay.png"), ButtonHeight);
             _toolTip.SetToolTip(scanButton, "Google Play: Quét mọi offer");
